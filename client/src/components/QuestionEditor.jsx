@@ -776,9 +776,9 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                   className="fixed inset-0 z-40"
                   onClick={() => setIsTypeDropdownOpen(false)}
                 />
-                <div className="absolute top-full left-0 mt-1.5 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[85vh] overflow-y-auto">
-                  <div className="px-3 py-1.5 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Các dạng câu hỏi trong hệ thống
+                <div className="absolute top-full left-0 mt-1.5 w-64 sm:w-72 bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[85vh] overflow-y-auto">
+                  <div className="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Các dạng câu hỏi
                   </div>
                   {QUESTION_TYPES.map((t) => {
                     const TypeIcon = t.icon;
@@ -788,25 +788,15 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                       <button
                         key={t.id}
                         onClick={() => handleSelectQuestionType(t.id)}
-                        className={`w-full px-3.5 py-2.5 text-left flex items-start gap-3 transition-colors cursor-pointer ${isSelected ? 'bg-purple-50/80 text-purple-950' : 'hover:bg-slate-50 text-slate-800'
+                        className={`w-full px-3 py-2 text-left flex items-center gap-2.5 transition-colors cursor-pointer ${isSelected ? 'bg-purple-50/80 text-purple-950' : 'hover:bg-slate-50 text-slate-800'
                           }`}
                       >
-                        <div className={`w-7 h-7 rounded-lg ${t.iconColor} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
-                          <TypeIcon className="w-4 h-4" />
+                        <div className={`w-6 h-6 rounded-md ${t.iconColor} flex items-center justify-center shrink-0 shadow-2xs`}>
+                          <TypeIcon className="w-3.5 h-3.5" />
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold truncate">{t.name}</span>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${t.badgeColor}`}>
-                              {t.tag}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
-                            {t.desc}
-                          </p>
-                        </div>
+                        <span className="flex-1 text-xs font-semibold truncate">{t.name}</span>
                         {isSelected && (
-                          <Check className="w-4 h-4 text-purple-600 shrink-0 self-center" />
+                          <Check className="w-4 h-4 text-purple-600 shrink-0" />
                         )}
                       </button>
                     );
