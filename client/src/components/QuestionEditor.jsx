@@ -190,6 +190,14 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
   // Ref cho textarea câu hỏi để chèn định dạng & ký hiệu
   const questionInputRef = useRef(null);
 
+  // Tự động giãn chiều cao ô nhập câu hỏi theo nội dung
+  useEffect(() => {
+    const el = questionInputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(el.scrollHeight, 120)}px`;
+  }, [questionText, imageUrl, videoUrl]);
+
   // 4 thẻ đáp án màu sắc đặc trưng Quizizz/Wordwall
   const defaultColors = [
     { bg: 'bg-[#2b6cb0]', border: 'border-[#23588f]' },
@@ -1137,7 +1145,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
             /* Trên điện thoại: xếp dọc (ảnh/video ở trên, câu hỏi ở dưới); trên máy tính: 2 cột (ảnh/video bên trái, câu hỏi bên phải) */
             <div className="w-full flex flex-col md:flex-row items-center gap-4 md:gap-6">
               {/* Ô bên trái: Hình ảnh / Video minh họa */}
-              <div className="w-full md:w-[46%] flex flex-col items-center justify-center gap-3 shrink-0">
+              <div className="w-full md:w-[38%] lg:w-[34%] flex flex-col items-center justify-center gap-3 shrink-0">
                 {imageUrl && (
                   <div className="relative group/img">
                     <img 
@@ -1183,26 +1191,26 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
               </div>
 
               {/* Ô bên phải: Nội dung câu hỏi */}
-              <div className="w-full md:flex-1 flex items-center justify-center">
+              <div className="w-full md:flex-1 flex items-center justify-center min-w-0">
                 <textarea
                   ref={questionInputRef}
                   value={questionText}
                   onChange={(e) => setQuestionText(e.target.value)}
                   placeholder="Nhập nội dung câu hỏi tại đây..."
-                  rows={3}
-                  className="w-full text-center bg-transparent text-white placeholder-white/30 text-base sm:text-xl md:text-2xl font-normal outline-none resize-none leading-relaxed"
+                  rows={5}
+                  className="w-full min-h-[150px] text-center bg-transparent text-white placeholder-white/30 text-base sm:text-xl md:text-2xl font-normal outline-none resize-y leading-relaxed"
                 />
               </div>
             </div>
           ) : (
-            /* Khi không có ảnh/video: ô nhập câu hỏi chữ to chính giữa màn hình */
+            /* Khi không có ảnh/video: ô nhập câu hỏi rộng rãi chính giữa màn hình */
             <textarea
               ref={questionInputRef}
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="Nhập nội dung câu hỏi tại đây..."
-              rows={2}
-              className="w-full max-w-3xl text-center bg-transparent text-white placeholder-white/30 text-base sm:text-xl md:text-2xl font-normal outline-none resize-none leading-relaxed"
+              rows={4}
+              className="w-full min-h-[120px] px-2 sm:px-6 text-center bg-transparent text-white placeholder-white/30 text-base sm:text-xl md:text-2xl font-normal outline-none resize-y leading-relaxed"
             />
           )}
         </div>
