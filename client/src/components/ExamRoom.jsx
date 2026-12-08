@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { gradeEssayWithGemini, getGeminiApiKey, setGeminiApiKey } from '../services/geminiService';
 import { getExamProgress, saveExamProgress, clearExamProgress } from '../services/examProgress';
+import { resolveQuestionVerticalLayout } from '../utils/questionLayout';
 
 // Màu sắc các cột phân loại (đồng bộ hoàn toàn giữa giao diện admin và bài làm sinh viên)
 const CATEGORY_STYLES = [
@@ -1563,78 +1564,124 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               )}
             </div>
 
-            {/* LƯỚI 4 CARD ĐÁP ÁN: FULL CHIỀU NGANG, CHIỀU CAO VỪA VẶN THANH THOÁT */}
-            <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
-              {currentQ.options.map((opt, idx) => {
-                const cardColors = ['bg-[#98b809]', 'bg-[#a359ea]', 'bg-[#f46f1b]', 'bg-[#18baa5]'];
-                const defaultColor = cardColors[idx % 4];
-                const animClass = !answeredState ? `anim-card-${(idx % 4) + 1}` : '';
-
-                // Trạng thái khi đã bấm hoặc đang chọn
-                const isMulti = currentQ.type === 'multiple';
-                const isSelected = isMulti
-                  ? multiSelectedOpts.includes(opt.id)
-                  : answeredState?.selectedOptId === opt.id;
-
-                const isCorrect = Array.isArray(currentQ.correctAnswer)
-                  ? currentQ.correctAnswer.includes(opt.id)
-                  : opt.id === currentQ.correctAnswer;
-
-                let cardBg = defaultColor;
-                let extraStyles = '';
-
-                if (answeredState) {
-                  if (isSelected) {
-                    // Ô người dùng chọn: nếu đúng thì xanh lá, sai thì đỏ (không kèm viền trắng)
-                    cardBg = isCorrect ? 'bg-[#1cb059]' : 'bg-[#e53e3e]';
-                    extraStyles = 'shadow-2xl scale-[1.01] sm:scale-[1.02] z-10';
-                  } else if (isCorrect) {
-                    // Đáp án đúng mà chưa chọn: hiện xanh lá để người học biết
-                    cardBg = 'bg-[#1cb059]';
-                    extraStyles = 'shadow-2xl scale-[1.01] sm:scale-[1.02] z-10';
-                  } else {
-                    extraStyles = 'opacity-35 scale-[0.98]';
+            {/* LƯỚI CARD ĐÁP ÁN: TỰ ĐỘNG CHUYỂN DỌC KHI ĐÁP ÁN DÀI HOẶC ĐỒNG BỘ TỪ ADMIN */}
+            {(() => {
+              const isVerticalLayout = resolveQuestionVerticalLayout(currentQ);
+              return (
+                <div
+                  className={
+                    isVerticalLayout
+                      ? 'w-full max-w-4xl mx-auto grid grid-cols-1 gap-3 sm:gap-3.5'
+                      : 'w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5'
                   }
-                } else if (isMulti && isSelected) {
-                  // Đang trong lúc chọn nhiều đáp án: bỏ viền trắng ring-4 ring-white
-                  extraStyles = 'shadow-2xl scale-[1.01] brightness-105';
-                }
+                >
+                  {currentQ.options.map((opt, idx) => {
+                    const cardColors = ['bg-[#98b809]', 'bg-[#a359ea]', 'bg-[#f46f1b]', 'bg-[#18baa5]'];
+                    const defaultColor = cardColors[idx % 4];
+                    const animClass = !answeredState ? `anim-card-${(idx % 4) + 1}` : '';
 
-                return (
-                  <div key={opt.id} className="relative w-full">
-                    <button
-                      onClick={() => handleSelectOption(opt.id)}
-                      disabled={Boolean(answeredState)}
-                      className={`${cardBg} ${animClass} ${extraStyles} w-full min-h-[90px] sm:min-h-[170px] md:min-h-[210px] lg:h-[220px] rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white border-2 border-white/20 flex items-center justify-center text-center font-normal text-sm sm:text-lg md:text-xl lg:text-2xl shadow-xl transition-all duration-300 cursor-pointer relative ${!answeredState ? 'active:scale-[0.98] hover:brightness-105 hover:-translate-y-1' : ''
-                        }`}
-                    >
-                      {/* Ô tích vuông nhỏ ở góc phải dành cho câu hỏi có nhiều đáp án đúng */}
-                      {isMulti && (
-                        <div
-                          className={`absolute top-3 right-3 sm:top-4 sm:right-4 w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md ${
-                            isSelected
-                              ? 'bg-white text-slate-900 border-white'
-                              : 'bg-black/25 border-white/50'
+                    // Trạng thái khi đã bấm hoặc đang chọn
+                    const isMulti = currentQ.type === 'multiple';
+                    const isSelected = isMulti
+                      ? multiSelectedOpts.includes(opt.id)
+                      : answeredState?.selectedOptId === opt.id;
+
+                    const isCorrect = Array.isArray(currentQ.correctAnswer)
+                      ? currentQ.correctAnswer.includes(opt.id)
+                      : opt.id === currentQ.correctAnswer;
+
+                    let cardBg = defaultColor;
+                    let extraStyles = '';
+
+                    if (answeredState) {
+                      if (isSelected) {
+                        // Ô người dùng chọn: nếu đúng thì xanh lá, sai thì đỏ (không kèm viền trắng)
+                        cardBg = isCorrect ? 'bg-[#1cb059]' : 'bg-[#e53e3e]';
+                        extraStyles = 'shadow-2xl scale-[1.01] sm:scale-[1.02] z-10';
+                      } else if (isCorrect) {
+                        // Đáp án đúng mà chưa chọn: hiện xanh lá để người học biết
+                        cardBg = 'bg-[#1cb059]';
+                        extraStyles = 'shadow-2xl scale-[1.01] sm:scale-[1.02] z-10';
+                      } else {
+                        extraStyles = 'opacity-35 scale-[0.98]';
+                      }
+                    } else if (isMulti && isSelected) {
+                      // Đang trong lúc chọn nhiều đáp án: bỏ viền trắng ring-4 ring-white
+                      extraStyles = 'shadow-2xl scale-[1.01] brightness-105';
+                    }
+
+                    return (
+                      <div key={opt.id} className="relative w-full">
+                        <button
+                          onClick={() => handleSelectOption(opt.id)}
+                          disabled={Boolean(answeredState)}
+                          className={`${cardBg} ${animClass} ${extraStyles} w-full ${
+                            isVerticalLayout
+                              ? 'min-h-[68px] sm:min-h-[76px] h-auto rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 flex flex-row items-center justify-between gap-3 sm:gap-4 text-left text-sm sm:text-base md:text-lg'
+                              : 'min-h-[90px] sm:min-h-[170px] md:min-h-[200px] h-auto rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center text-center text-sm sm:text-lg md:text-xl lg:text-2xl'
+                          } text-white border-2 border-white/20 font-normal shadow-xl transition-all duration-300 cursor-pointer relative ${
+                            !answeredState ? 'active:scale-[0.98] hover:brightness-105 hover:-translate-y-1' : ''
                           }`}
                         >
-                          {isSelected && <Check className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[3.5]" />}
-                        </div>
-                      )}
+                          {isVerticalLayout ? (
+                            <>
+                              <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                                {opt.image && (
+                                  <img
+                                    src={opt.image}
+                                    alt="Option visual"
+                                    className="max-h-14 sm:max-h-16 max-w-[96px] rounded-lg object-contain border border-white/20 shadow-xs shrink-0"
+                                  />
+                                )}
+                                <span className="leading-relaxed break-words whitespace-pre-wrap flex-1">
+                                  {opt.text}
+                                </span>
+                              </div>
+                              {isMulti && (
+                                <div
+                                  className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md shrink-0 ${
+                                    isSelected
+                                      ? 'bg-white text-slate-900 border-white'
+                                      : 'bg-black/25 border-white/50'
+                                  }`}
+                                >
+                                  {isSelected && <Check className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[3.5]" />}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              {/* Ô tích vuông nhỏ ở góc phải dành cho câu hỏi có nhiều đáp án đúng */}
+                              {isMulti && (
+                                <div
+                                  className={`absolute top-3 right-3 sm:top-4 sm:right-4 w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md ${
+                                    isSelected
+                                      ? 'bg-white text-slate-900 border-white'
+                                      : 'bg-black/25 border-white/50'
+                                  }`}
+                                >
+                                  {isSelected && <Check className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[3.5]" />}
+                                </div>
+                              )}
 
-                      {/* Ảnh minh họa của từng đáp án nếu có */}
-                      {opt.image && (
-                        <img
-                          src={opt.image}
-                          alt="Option visual"
-                          className="max-h-16 sm:max-h-24 max-w-full rounded-lg object-contain mb-1.5 border border-white/20 shadow-xs"
-                        />
-                      )}
-                      <span className="leading-snug">{opt.text}</span>
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+                              {/* Ảnh minh họa của từng đáp án nếu có */}
+                              {opt.image && (
+                                <img
+                                  src={opt.image}
+                                  alt="Option visual"
+                                  className="max-h-16 sm:max-h-24 max-w-full rounded-lg object-contain mb-1.5 border border-white/20 shadow-xs"
+                                />
+                              )}
+                              <span className="leading-snug break-words whitespace-pre-wrap max-w-full">{opt.text}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         )}
 

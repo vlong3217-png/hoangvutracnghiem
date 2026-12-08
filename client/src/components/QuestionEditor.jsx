@@ -28,6 +28,11 @@ import {
   GripVertical
 } from 'lucide-react';
 
+import {
+  shouldUseVerticalLayout,
+  resolveQuestionVerticalLayout
+} from '../utils/questionLayout';
+
 // Màu sắc các cột phân loại (đồng bộ hoàn toàn với giao diện bài làm sinh viên: Xanh dương, Xanh màu lá...)
 export const CATEGORY_STYLES = [
   { header: 'bg-[#1e6f9f]', border: 'border-[#1e6f9f]', text: 'text-sky-300', name: 'Xanh dương' },
@@ -223,7 +228,15 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
   const [isMultiCorrect, setIsMultiCorrect] = useState(
     Array.isArray(question.correctAnswer) || initialType === 'multiple'
   );
-  const [isVerticalLayout, setIsVerticalLayout] = useState(false);
+  const [hasManualLayoutOverride, setHasManualLayoutOverride] = useState(
+    typeof question.isVerticalLayout === 'boolean' || Boolean(question.layout)
+  );
+  const [isVerticalLayout, setIsVerticalLayout] = useState(() =>
+    resolveQuestionVerticalLayout({
+      ...question,
+      options: initialOptions
+    })
+  );
 
   // Trạng thái cho dạng Đoạn văn (true_false_multi: gồm các ý Đúng/Sai hoặc Điền vào chỗ trống)
   const [tfParts, setTfParts] = useState(() => {
@@ -515,6 +528,9 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
     const updated = [...options];
     updated[idx].text = text;
     setOptions(updated);
+    if (!hasManualLayoutOverride) {
+      setIsVerticalLayout(shouldUseVerticalLayout(updated));
+    }
   };
 
   const handleToggleOptionCorrect = (optId) => {
@@ -539,6 +555,9 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
     const removedId = options[idx].id;
     const updated = options.filter((_, i) => i !== idx);
     setOptions(updated);
+    if (!hasManualLayoutOverride) {
+      setIsVerticalLayout(shouldUseVerticalLayout(updated));
+    }
     if (correctAnswers.includes(removedId)) {
       setCorrectAnswers([updated[0].id]);
     }
@@ -550,7 +569,11 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
       return;
     }
     const nextLetter = String.fromCharCode(65 + options.length);
-    setOptions([...options, { id: nextLetter, text: '', image: '' }]);
+    const updated = [...options, { id: nextLetter, text: '', image: '' }];
+    setOptions(updated);
+    if (!hasManualLayoutOverride) {
+      setIsVerticalLayout(shouldUseVerticalLayout(updated));
+    }
   };
 
   // Helper xử lý tệp ảnh (từ upload, dán Clipboard Ctrl+V hoặc kéo thả)
@@ -696,9 +719,13 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
       if (questionType === 'single') {
         updatedQuestion.options = options;
         updatedQuestion.correctAnswer = correctAnswers[0] || options[0]?.id || 'A';
+        updatedQuestion.isVerticalLayout = Boolean(isVerticalLayout);
+        updatedQuestion.layout = isVerticalLayout ? 'vertical' : 'horizontal';
       } else if (questionType === 'multiple') {
         updatedQuestion.options = options;
         updatedQuestion.correctAnswer = correctAnswers;
+        updatedQuestion.isVerticalLayout = Boolean(isVerticalLayout);
+        updatedQuestion.layout = isVerticalLayout ? 'vertical' : 'horizontal';
       } else if (questionType === 'true_false_multi') {
         updatedQuestion.parts = tfParts;
       } else if (questionType === 'short_answer') {
@@ -1168,7 +1195,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
         {(questionType === 'single' || questionType === 'multiple') && (
           <div className={`grid gap-3 sm:gap-4 mb-4 sm:mb-6 ${
             isVerticalLayout 
-              ? 'grid-cols-1 max-w-xl mx-auto w-full' 
+              ? 'grid-cols-1 max-w-3xl mx-auto w-full' 
               : options.length <= 4 
               ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' 
               : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
@@ -1176,6 +1203,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
             {options.map((opt, idx) => {
               const color = defaultColors[idx % defaultColors.length];
               const isCorrect = correctAnswers.includes(opt.id);
+              const lineCount = Math.min(6, Math.max(2, Math.ceil((opt.text?.length || 0) / (isVerticalLayout ? 75 : 22))));
 
               return (
                 <div
@@ -1192,7 +1220,9 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                       }
                     }
                   }}
-                  className={`${color.bg} border-2 ${color.border} rounded-2xl p-3 sm:p-4 min-h-[130px] sm:min-h-[170px] flex flex-col justify-between text-white relative shadow-md transition-all`}
+                  className={`${color.bg} border-2 ${color.border} rounded-2xl p-3 sm:p-4 ${
+                    isVerticalLayout ? 'min-h-[84px]' : 'min-h-[130px] sm:min-h-[170px]'
+                  } flex flex-col justify-between text-white relative shadow-md transition-all`}
                 >
                   {/* Thanh action góc trên thẻ: Icon Xóa, Icon Ảnh + Icon Dấu Tích Chọn Đúng */}
                   <div className="flex items-center justify-between">
@@ -1249,14 +1279,18 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                   )}
 
                   {/* Nội dung câu trả lời chính giữa thẻ */}
-                  <div className="my-auto py-2">
+                  <div className="my-auto py-1.5">
                     <textarea
-                      rows={2}
+                      rows={lineCount}
                       data-option-idx={idx}
                       value={opt.text}
                       onChange={(e) => handleOptionTextChange(idx, e.target.value)}
                       placeholder={`Đáp án ${idx + 1}`}
-                      className="w-full bg-transparent text-center text-white placeholder-white/40 font-normal text-base md:text-lg outline-none resize-none leading-snug"
+                      className={`w-full bg-transparent text-white placeholder-white/40 font-normal outline-none resize-y leading-snug ${
+                        isVerticalLayout
+                          ? 'text-left text-sm sm:text-base'
+                          : 'text-center text-base md:text-lg'
+                      }`}
                     />
                   </div>
 
@@ -1269,13 +1303,15 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
             })}
 
             {/* Nút thêm phương án mới */}
-            {options.length < 6 && !isVerticalLayout && (
+            {options.length < 6 && (
               <button
                 type="button"
                 onClick={handleAddOption}
-                className="border-2 border-dashed border-white/20 hover:border-white/50 rounded-2xl p-4 min-h-[170px] flex flex-col items-center justify-center text-white/60 hover:text-white transition-all bg-white/5 hover:bg-white/10 cursor-pointer"
+                className={`border-2 border-dashed border-white/20 hover:border-white/50 rounded-2xl p-4 ${
+                  isVerticalLayout ? 'min-h-[64px] flex-row gap-2' : 'min-h-[170px] flex-col'
+                } flex items-center justify-center text-white/60 hover:text-white transition-all bg-white/5 hover:bg-white/10 cursor-pointer`}
               >
-                <Plus className="w-8 h-8 mb-1" />
+                <Plus className={isVerticalLayout ? 'w-5 h-5' : 'w-8 h-8 mb-1'} />
                 <span className="text-xs font-bold">Thêm đáp án</span>
               </button>
             )}
@@ -1910,7 +1946,10 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
             {/* Nút đổi bố cục ngang / dọc */}
             <button
               type="button"
-              onClick={() => setIsVerticalLayout(prev => !prev)}
+              onClick={() => {
+                setHasManualLayoutOverride(true);
+                setIsVerticalLayout(prev => !prev);
+              }}
               className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               {isVerticalLayout ? <Columns className="w-4 h-4" /> : <Rows className="w-4 h-4" />}

@@ -33,6 +33,7 @@ import {
   ArrowDown
 } from 'lucide-react';
 import { parseQuestionsWithGemini } from '../services/geminiService';
+import { shouldUseVerticalLayout } from '../utils/questionLayout';
 
 import QuestionEditor from './QuestionEditor';
 
@@ -655,8 +656,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
 
     const formatted = selected.map((q, idx) => {
       const { tempId, isDuplicate, dupType, matchedIndex, matchedQuestionText, selected: _, ...rest } = q;
+      const isChoiceType = !rest.type || rest.type === 'single' || rest.type === 'multiple';
+      const autoVertical = isChoiceType ? shouldUseVerticalLayout(rest.options) : false;
       return {
         ...rest,
+        ...(isChoiceType ? { isVerticalLayout: autoVertical, layout: autoVertical ? 'vertical' : 'horizontal' } : {}),
         id: `q-imported-${Date.now()}-${idx + 1}`
       };
     });
