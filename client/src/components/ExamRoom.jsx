@@ -1571,7 +1571,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 <div
                   className={
                     isVerticalLayout
-                      ? 'w-full max-w-4xl mx-auto grid grid-cols-1 gap-3 sm:gap-3.5'
+                      ? 'w-full grid grid-cols-1 gap-3 sm:gap-3.5'
                       : 'w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5'
                   }
                 >
@@ -1617,7 +1617,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                           disabled={Boolean(answeredState)}
                           className={`${cardBg} ${animClass} ${extraStyles} w-full ${
                             isVerticalLayout
-                              ? 'min-h-[68px] sm:min-h-[76px] h-auto rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 flex flex-row items-center justify-between gap-3 sm:gap-4 text-left text-sm sm:text-base md:text-lg'
+                              ? `min-h-[68px] sm:min-h-[76px] h-auto rounded-2xl ${isMulti ? 'px-12 sm:px-16' : 'px-4 sm:px-8'} py-3.5 sm:py-4 flex flex-col items-center justify-center text-center text-sm sm:text-base md:text-lg`
                               : 'min-h-[90px] sm:min-h-[170px] md:min-h-[200px] h-auto rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center text-center text-sm sm:text-lg md:text-xl lg:text-2xl'
                           } text-white border-2 border-white/20 font-normal shadow-xl transition-all duration-300 cursor-pointer relative ${
                             !answeredState ? 'active:scale-[0.98] hover:brightness-105 hover:-translate-y-1' : ''
@@ -1625,21 +1625,21 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         >
                           {isVerticalLayout ? (
                             <>
-                              <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                              <div className="flex flex-col items-center justify-center gap-2 w-full">
                                 {opt.image && (
                                   <img
                                     src={opt.image}
                                     alt="Option visual"
-                                    className="max-h-14 sm:max-h-16 max-w-[96px] rounded-lg object-contain border border-white/20 shadow-xs shrink-0"
+                                    className="max-h-16 sm:max-h-20 max-w-full rounded-lg object-contain border border-white/20 shadow-xs"
                                   />
                                 )}
-                                <span className="leading-relaxed break-words whitespace-pre-wrap flex-1">
+                                <span className="leading-relaxed break-words whitespace-pre-wrap max-w-full">
                                   {opt.text}
                                 </span>
                               </div>
                               {isMulti && (
                                 <div
-                                  className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md shrink-0 ${
+                                  className={`absolute right-3.5 sm:right-5 top-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md shrink-0 ${
                                     isSelected
                                       ? 'bg-white text-slate-900 border-white'
                                       : 'bg-black/25 border-white/50'

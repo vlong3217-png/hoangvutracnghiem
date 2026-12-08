@@ -1195,7 +1195,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
         {(questionType === 'single' || questionType === 'multiple') && (
           <div className={`grid gap-3 sm:gap-4 mb-4 sm:mb-6 ${
             isVerticalLayout 
-              ? 'grid-cols-1 max-w-3xl mx-auto w-full' 
+              ? 'grid-cols-1 w-full' 
               : options.length <= 4 
               ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' 
               : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
@@ -1286,10 +1286,10 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                       value={opt.text}
                       onChange={(e) => handleOptionTextChange(idx, e.target.value)}
                       placeholder={`Đáp án ${idx + 1}`}
-                      className={`w-full bg-transparent text-white placeholder-white/40 font-normal outline-none resize-y leading-snug ${
+                      className={`w-full bg-transparent text-center text-white placeholder-white/40 font-normal outline-none resize-y leading-snug ${
                         isVerticalLayout
-                          ? 'text-left text-sm sm:text-base'
-                          : 'text-center text-base md:text-lg'
+                          ? 'text-sm sm:text-base'
+                          : 'text-base md:text-lg'
                       }`}
                     />
                   </div>
