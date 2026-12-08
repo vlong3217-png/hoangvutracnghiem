@@ -1102,11 +1102,11 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
         <div 
           onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
           onDrop={handleDropQuestionImage}
-          className="relative bg-[#2d0e2b] border-2 border-[#64245f] rounded-2xl p-4 pt-12 sm:p-8 mb-4 sm:mb-6 min-h-[160px] sm:min-h-[220px] flex flex-col justify-center items-center shadow-lg group"
+          className="relative bg-[#2d0e2b] border-2 border-[#64245f] rounded-2xl p-4 pt-12 sm:p-8 sm:pt-12 mb-4 sm:mb-6 min-h-[160px] sm:min-h-[220px] flex flex-col justify-center items-center shadow-lg group"
         >
 
           {/* CÁC NÚT MEDIA GÓC TRÊN BÊN TRÁI: ẢNH VÀ VIDEO (ĐÃ BỎ NÚT GHI ÂM) */}
-          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2">
+          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2 z-10">
             {/* Nút Thêm Hình ảnh */}
             <button
               type="button"
@@ -1133,60 +1133,78 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
             </button>
           </div>
 
-          {/* Hiển thị ảnh minh họa câu hỏi nếu có */}
-          {imageUrl && (
-            <div className="mb-4 relative group/img">
-              <img 
-                src={imageUrl} 
-                alt="Question Media" 
-                className="max-h-36 sm:max-h-48 rounded-lg border border-white/20 object-contain shadow-md bg-black/20" 
-              />
-              <button
-                type="button"
-                onClick={() => setImageUrl('')}
-                title="Xóa hình ảnh"
-                className="absolute -top-2 -right-2 w-6 h-6 bg-rose-600 hover:bg-rose-700 rounded-full text-white text-xs flex items-center justify-center shadow-md transition-colors cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-          )}
+          {imageUrl || videoUrl ? (
+            /* Trên điện thoại: xếp dọc (ảnh/video ở trên, câu hỏi ở dưới); trên máy tính: 2 cột (ảnh/video bên trái, câu hỏi bên phải) */
+            <div className="w-full flex flex-col md:flex-row items-center gap-4 md:gap-6">
+              {/* Ô bên trái: Hình ảnh / Video minh họa */}
+              <div className="w-full md:w-[46%] flex flex-col items-center justify-center gap-3 shrink-0">
+                {imageUrl && (
+                  <div className="relative group/img">
+                    <img 
+                      src={imageUrl} 
+                      alt="Question Media" 
+                      className="max-h-40 sm:max-h-56 md:max-h-64 rounded-lg border border-white/20 object-contain shadow-md bg-black/20" 
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl('')}
+                      title="Xóa hình ảnh"
+                      className="absolute -top-2 -right-2 w-6 h-6 bg-rose-600 hover:bg-rose-700 rounded-full text-white text-xs flex items-center justify-center shadow-md transition-colors cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
 
-          {/* Hiển thị video minh họa nếu có */}
-          {videoUrl && (
-            <div className="mb-4 relative group/video">
-              <div className="w-64 sm:w-72 h-36 sm:h-40 bg-black/40 rounded-lg overflow-hidden border border-white/20 flex items-center justify-center">
-                {videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be') ? (
-                  <iframe
-                    src={videoUrl.replace('watch?v=', 'embed/')}
-                    title="Video preview"
-                    className="w-full h-full"
-                    allowFullScreen
-                  />
-                ) : (
-                  <video src={videoUrl} controls className="w-full h-full object-cover" />
+                {videoUrl && (
+                  <div className="relative group/video w-full flex justify-center">
+                    <div className="w-64 sm:w-72 md:w-full md:max-w-sm aspect-video bg-black/40 rounded-lg overflow-hidden border border-white/20 flex items-center justify-center">
+                      {videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be') ? (
+                        <iframe
+                          src={videoUrl.replace('watch?v=', 'embed/')}
+                          title="Video preview"
+                          className="w-full h-full"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <video src={videoUrl} controls className="w-full h-full object-cover" />
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setVideoUrl('')}
+                      title="Xóa video"
+                      className="absolute -top-2 -right-2 w-6 h-6 bg-rose-600 hover:bg-rose-700 rounded-full text-white text-xs flex items-center justify-center shadow-md transition-colors cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setVideoUrl('')}
-                title="Xóa video"
-                className="absolute -top-2 -right-2 w-6 h-6 bg-rose-600 hover:bg-rose-700 rounded-full text-white text-xs flex items-center justify-center shadow-md transition-colors cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-          )}
 
-          {/* Ô nhập câu hỏi chữ to chính giữa màn hình */}
-          <textarea
-            ref={questionInputRef}
-            value={questionText}
-            onChange={(e) => setQuestionText(e.target.value)}
-            placeholder="Nhập nội dung câu hỏi tại đây..."
-            rows={2}
-            className="w-full max-w-3xl text-center bg-transparent text-white placeholder-white/30 text-base sm:text-xl md:text-2xl font-normal outline-none resize-none leading-relaxed"
-          />
+              {/* Ô bên phải: Nội dung câu hỏi */}
+              <div className="w-full md:flex-1 flex items-center justify-center">
+                <textarea
+                  ref={questionInputRef}
+                  value={questionText}
+                  onChange={(e) => setQuestionText(e.target.value)}
+                  placeholder="Nhập nội dung câu hỏi tại đây..."
+                  rows={3}
+                  className="w-full text-center bg-transparent text-white placeholder-white/30 text-base sm:text-xl md:text-2xl font-normal outline-none resize-none leading-relaxed"
+                />
+              </div>
+            </div>
+          ) : (
+            /* Khi không có ảnh/video: ô nhập câu hỏi chữ to chính giữa màn hình */
+            <textarea
+              ref={questionInputRef}
+              value={questionText}
+              onChange={(e) => setQuestionText(e.target.value)}
+              placeholder="Nhập nội dung câu hỏi tại đây..."
+              rows={2}
+              className="w-full max-w-3xl text-center bg-transparent text-white placeholder-white/30 text-base sm:text-xl md:text-2xl font-normal outline-none resize-none leading-relaxed"
+            />
+          )}
         </div>
 
         {/* 4. KHU VỰC ĐÁP ÁN THEO TỪNG DẠNG CÂU HỎI */}

@@ -965,6 +965,49 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     );
   }
 
+  // Bố cục hiển thị media (ảnh/video) & câu hỏi:
+  // Trên điện thoại xếp dọc như cũ; trên máy tính ảnh/video nằm bên trái, nội dung câu hỏi nằm bên phải
+  const renderQuestionWithMedia = (question, textNode, imgMaxHeightClass = 'max-h-48 sm:max-h-64') => {
+    const hasMedia = Boolean(question?.image || question?.video);
+    if (!hasMedia) {
+      return textNode;
+    }
+
+    return (
+      <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6 w-full mt-1">
+        {/* Ô bên trái: Hình ảnh / Video */}
+        <div className="w-full md:w-[46%] flex flex-col items-center justify-center gap-3 shrink-0">
+          {question.image && (
+            <img
+              src={question.image}
+              alt="Question visual"
+              className={`${imgMaxHeightClass} max-w-full rounded-xl border border-white/20 shadow-lg object-contain bg-black/40`}
+            />
+          )}
+          {question.video && (
+            <div className="max-w-md w-full aspect-video rounded-xl overflow-hidden border border-white/20 shadow-lg bg-black">
+              {question.video.includes('youtube.com') || question.video.includes('youtu.be') ? (
+                <iframe
+                  src={question.video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
+                  title="Video minh họa"
+                  className="w-full h-full"
+                  allowFullScreen
+                />
+              ) : (
+                <video src={question.video} controls className="w-full h-full object-contain" />
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Ô bên phải: Nội dung câu hỏi */}
+        <div className="w-full md:flex-1 flex flex-col items-center justify-center text-center min-w-0">
+          {textNode}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="fixed inset-0 z-50 bg-[#220720] text-white flex flex-col justify-between select-none overflow-hidden font-sans">
 
@@ -1031,37 +1074,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               <span className="text-[11px] sm:text-xs text-slate-400 block font-mono mb-1">
                 {currentIdx + 1}/{questions.length}
               </span>
-              <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed">
-                {currentQ.question}
-              </h2>
-
-              {/* Ảnh minh họa câu hỏi nếu có */}
-              {currentQ.image && (
-                <div className="mt-3 flex justify-center">
-                  <img
-                    src={currentQ.image}
-                    alt="Question visual"
-                    className="max-h-48 sm:max-h-64 rounded-xl border border-white/20 shadow-lg object-contain bg-black/40"
-                  />
-                </div>
-              )}
-
-              {/* Video minh họa câu hỏi nếu có */}
-              {currentQ.video && (
-                <div className="mt-3 flex justify-center">
-                  <div className="max-w-md w-full aspect-video rounded-xl overflow-hidden border border-white/20 shadow-lg bg-black">
-                    {currentQ.video.includes('youtube.com') || currentQ.video.includes('youtu.be') ? (
-                      <iframe
-                        src={currentQ.video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
-                        title="Video minh họa"
-                        className="w-full h-full"
-                        allowFullScreen
-                      />
-                    ) : (
-                      <video src={currentQ.video} controls className="w-full h-full object-contain" />
-                    )}
-                  </div>
-                </div>
+              {renderQuestionWithMedia(
+                currentQ,
+                <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed">
+                  {currentQ.question}
+                </h2>
               )}
             </div>
 
@@ -1188,29 +1205,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               <span className="text-xs text-slate-400 block font-mono mb-1">
                 {currentIdx + 1}/{questions.length}
               </span>
-              <h2 className="text-sm sm:text-lg md:text-xl font-bold text-white leading-relaxed">
-                {currentQ.question}
-              </h2>
-              {currentQ.image && (
-                <div className="mt-2.5 flex justify-center">
-                  <img src={currentQ.image} alt="Visual" className="max-h-40 rounded-xl border border-white/20 object-contain" />
-                </div>
-              )}
-              {currentQ.video && (
-                <div className="mt-2.5 flex justify-center">
-                  <div className="max-w-md w-full aspect-video rounded-xl overflow-hidden border border-white/20 shadow-lg bg-black">
-                    {currentQ.video.includes('youtube.com') || currentQ.video.includes('youtu.be') ? (
-                      <iframe
-                        src={currentQ.video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
-                        title="Video"
-                        className="w-full h-full"
-                        allowFullScreen
-                      />
-                    ) : (
-                      <video src={currentQ.video} controls className="w-full h-full object-contain" />
-                    )}
-                  </div>
-                </div>
+              {renderQuestionWithMedia(
+                currentQ,
+                <h2 className="text-sm sm:text-lg md:text-xl font-bold text-white leading-relaxed">
+                  {currentQ.question}
+                </h2>,
+                'max-h-40 sm:max-h-52'
               )}
               {selectedCategorizeItem && (
                 <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 bg-[#d82a7a]/20 border border-[#d82a7a] text-pink-200 text-xs font-bold rounded-full animate-pulse">
@@ -1364,33 +1364,18 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 <span className="text-xs text-slate-400 block font-mono mb-1.5">
                   {currentIdx + 1}/{questions.length}
                 </span>
-                <h2 className="text-sm sm:text-xl font-black text-slate-200">
-                  {currentQ.question}
-                </h2>
-                {currentQ.image && (
-                  <div className="mt-2.5 flex justify-center">
-                    <img src={currentQ.image} alt="Visual" className="max-h-40 rounded-xl border border-white/20 object-contain" />
-                  </div>
+                {renderQuestionWithMedia(
+                  currentQ,
+                  <>
+                    <h2 className="text-sm sm:text-xl font-black text-slate-200">
+                      {currentQ.question}
+                    </h2>
+                    <p className="text-[11px] sm:text-xs text-slate-400 mt-1">
+                      Chạm vào từ khóa bên dưới để tự động điền vào chỗ trống, hoặc kéo thả vào ô.
+                    </p>
+                  </>,
+                  'max-h-40 sm:max-h-52'
                 )}
-                {currentQ.video && (
-                  <div className="mt-2.5 flex justify-center">
-                    <div className="max-w-md w-full aspect-video rounded-xl overflow-hidden border border-white/20 shadow-lg bg-black">
-                      {currentQ.video.includes('youtube.com') || currentQ.video.includes('youtu.be') ? (
-                        <iframe
-                          src={currentQ.video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
-                          title="Video"
-                          className="w-full h-full"
-                          allowFullScreen
-                        />
-                      ) : (
-                        <video src={currentQ.video} controls className="w-full h-full object-contain" />
-                      )}
-                    </div>
-                  </div>
-                )}
-                <p className="text-[11px] sm:text-xs text-slate-400 mt-1">
-                  Chạm vào từ khóa bên dưới để tự động điền vào chỗ trống, hoặc kéo thả vào ô.
-                </p>
               </div>
 
               <div className="space-y-4 pt-2">
@@ -1530,37 +1515,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               <span className="text-[11px] sm:text-xs text-slate-400 block font-mono mb-1.5 sm:mb-2">
                 {currentIdx + 1}/{questions.length}
               </span>
-              <h2 className="text-base sm:text-2xl md:text-3xl font-normal text-white leading-relaxed max-w-6xl mx-auto">
-                {currentQ.question}
-              </h2>
-
-              {/* Ảnh minh họa câu hỏi nếu có */}
-              {currentQ.image && (
-                <div className="mt-3 flex justify-center">
-                  <img
-                    src={currentQ.image}
-                    alt="Question visual"
-                    className="max-h-48 sm:max-h-64 rounded-xl border border-white/20 shadow-lg object-contain bg-black/40"
-                  />
-                </div>
-              )}
-
-              {/* Video minh họa câu hỏi nếu có */}
-              {currentQ.video && (
-                <div className="mt-3 flex justify-center">
-                  <div className="max-w-md w-full aspect-video rounded-xl overflow-hidden border border-white/20 shadow-lg bg-black">
-                    {currentQ.video.includes('youtube.com') || currentQ.video.includes('youtu.be') ? (
-                      <iframe
-                        src={currentQ.video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
-                        title="Video minh họa"
-                        className="w-full h-full"
-                        allowFullScreen
-                      />
-                    ) : (
-                      <video src={currentQ.video} controls className="w-full h-full object-contain" />
-                    )}
-                  </div>
-                </div>
+              {renderQuestionWithMedia(
+                currentQ,
+                <h2 className="text-base sm:text-2xl md:text-3xl font-normal text-white leading-relaxed max-w-6xl mx-auto">
+                  {currentQ.question}
+                </h2>
               )}
             </div>
 
@@ -1695,83 +1654,63 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               <span className="text-[11px] sm:text-xs text-slate-400 block font-mono mb-2">
                 {currentIdx + 1}/{questions.length}
               </span>
+              {renderQuestionWithMedia(
+                currentQ,
+                currentQ.blanks && currentQ.template ? (
+                  <div className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-loose max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                    {currentQ.template.split(/(\[\.\.\.\])/g).map((part, pIdx) => {
+                      if (part === '[...]') {
+                        // Tìm vị trí blank thứ mấy
+                        const blankIndex = currentQ.template.split(/(\[\.\.\.\])/g).slice(0, pIdx).filter(x => x === '[...]').length;
+                        const blankObj = currentQ.blanks[blankIndex] || { id: blankIndex + 1 };
+                        const isFilled = (clozeAnswers[blankObj.id] || '').trim().length > 0;
 
-              {currentQ.image && (
-                <div className="mb-3 flex justify-center">
-                  <img src={currentQ.image} alt="Visual" className="max-h-40 rounded-xl border border-white/20 object-contain" />
-                </div>
-              )}
-              {currentQ.video && (
-                <div className="mb-3 flex justify-center">
-                  <div className="max-w-md w-full aspect-video rounded-xl overflow-hidden border border-white/20 shadow-lg bg-black">
-                    {currentQ.video.includes('youtube.com') || currentQ.video.includes('youtu.be') ? (
-                      <iframe
-                        src={currentQ.video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
-                        title="Video"
-                        className="w-full h-full"
-                        allowFullScreen
-                      />
-                    ) : (
-                      <video src={currentQ.video} controls className="w-full h-full object-contain" />
-                    )}
+                        return (
+                          <span key={pIdx} className="inline-flex items-center mx-1 my-0.5 sm:mx-1.5 sm:my-1">
+                            <input
+                              type="text"
+                              disabled={Boolean(answeredState)}
+                              value={clozeAnswers[blankObj.id] || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setClozeAnswers(prev => ({ ...prev, [blankObj.id]: val }));
+                              }}
+                              placeholder={`[chỗ trống ${blankIndex + 1}]`}
+                              className={`px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-[110px] sm:min-w-[180px] text-center font-normal text-sm sm:text-lg rounded-xl sm:rounded-2xl border-2 transition-all outline-none ${answeredState
+                                  ? answeredState.isCorrect
+                                    ? 'bg-emerald-600/80 border-emerald-400 text-white'
+                                    : 'bg-rose-600/80 border-rose-400 text-white'
+                                  : isFilled
+                                    ? 'bg-black/60 border-amber-400 text-amber-200 ring-2 ring-amber-400/30'
+                                    : 'bg-black/40 border-white/30 text-white placeholder:text-slate-400 focus:border-cyan-400 focus:bg-black/70'
+                                }`}
+                            />
+                          </span>
+                        );
+                      }
+                      return <span key={pIdx} className="inline">{part}</span>;
+                    })}
                   </div>
-                </div>
-              )}
-
-              {/* Nếu là dạng Đục lỗ (có mảng blanks và template) */}
-              {currentQ.blanks && currentQ.template ? (
-                <div className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-loose max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-                  {currentQ.template.split(/(\[\.\.\.\])/g).map((part, pIdx) => {
-                    if (part === '[...]') {
-                      // Tìm vị trí blank thứ mấy
-                      const blankIndex = currentQ.template.split(/(\[\.\.\.\])/g).slice(0, pIdx).filter(x => x === '[...]').length;
-                      const blankObj = currentQ.blanks[blankIndex] || { id: blankIndex + 1 };
-                      const isFilled = (clozeAnswers[blankObj.id] || '').trim().length > 0;
-
-                      return (
-                        <span key={pIdx} className="inline-flex items-center mx-1 my-0.5 sm:mx-1.5 sm:my-1">
-                          <input
-                            type="text"
-                            disabled={Boolean(answeredState)}
-                            value={clozeAnswers[blankObj.id] || ''}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setClozeAnswers(prev => ({ ...prev, [blankObj.id]: val }));
-                            }}
-                            placeholder={`[chỗ trống ${blankIndex + 1}]`}
-                            className={`px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-[110px] sm:min-w-[180px] text-center font-normal text-sm sm:text-lg rounded-xl sm:rounded-2xl border-2 transition-all outline-none ${answeredState
-                                ? answeredState.isCorrect
-                                  ? 'bg-emerald-600/80 border-emerald-400 text-white'
-                                  : 'bg-rose-600/80 border-rose-400 text-white'
-                                : isFilled
-                                  ? 'bg-black/60 border-amber-400 text-amber-200 ring-2 ring-amber-400/30'
-                                  : 'bg-black/40 border-white/30 text-white placeholder:text-slate-400 focus:border-cyan-400 focus:bg-black/70'
-                              }`}
-                          />
-                        </span>
-                      );
-                    }
-                    return <span key={pIdx} className="inline">{part}</span>;
-                  })}
-                </div>
-              ) : (
-                /* Dạng gõ câu trả lời ngắn tự do */
-                <>
-                  <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white mb-4 sm:mb-6 max-w-4xl mx-auto leading-relaxed">
-                    {currentQ.question}
-                  </h2>
-                  <form onSubmit={handleShortAnswerSubmit} className="w-full max-w-2xl mx-auto">
-                    <input
-                      type="text"
-                      autoFocus
-                      disabled={Boolean(answeredState)}
-                      value={shortInputText}
-                      onChange={(e) => setShortInputText(e.target.value)}
-                      placeholder="Gõ đáp án của bạn vào đây..."
-                      className="w-full px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl text-center text-sm sm:text-base font-normal bg-black/40 border-2 border-white/20 text-white outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-400/20 shadow-inner"
-                    />
-                  </form>
-                </>
+                ) : (
+                  /* Dạng gõ câu trả lời ngắn tự do */
+                  <>
+                    <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white mb-4 sm:mb-6 max-w-4xl mx-auto leading-relaxed">
+                      {currentQ.question}
+                    </h2>
+                    <form onSubmit={handleShortAnswerSubmit} className="w-full max-w-2xl mx-auto">
+                      <input
+                        type="text"
+                        autoFocus
+                        disabled={Boolean(answeredState)}
+                        value={shortInputText}
+                        onChange={(e) => setShortInputText(e.target.value)}
+                        placeholder="Gõ đáp án của bạn vào đây..."
+                        className="w-full px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl text-center text-sm sm:text-base font-normal bg-black/40 border-2 border-white/20 text-white outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-400/20 shadow-inner"
+                      />
+                    </form>
+                  </>
+                ),
+                'max-h-40 sm:max-h-52'
               )}
             </div>
 
@@ -1795,30 +1734,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               <span className="text-[11px] sm:text-xs text-slate-400 block font-mono mb-2">
                 {currentIdx + 1}/{questions.length}
               </span>
-              <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed max-w-4xl mx-auto">
-                {currentQ.question}
-              </h2>
-
-              {currentQ.image && (
-                <div className="mt-3 flex justify-center">
-                  <img src={currentQ.image} alt="Visual" className="max-h-48 rounded-xl border border-white/20 object-contain" />
-                </div>
-              )}
-              {currentQ.video && (
-                <div className="mt-3 flex justify-center">
-                  <div className="max-w-md w-full aspect-video rounded-xl overflow-hidden border border-white/20 shadow-lg bg-black">
-                    {currentQ.video.includes('youtube.com') || currentQ.video.includes('youtu.be') ? (
-                      <iframe
-                        src={currentQ.video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
-                        title="Video"
-                        className="w-full h-full"
-                        allowFullScreen
-                      />
-                    ) : (
-                      <video src={currentQ.video} controls className="w-full h-full object-contain" />
-                    )}
-                  </div>
-                </div>
+              {renderQuestionWithMedia(
+                currentQ,
+                <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed max-w-4xl mx-auto">
+                  {currentQ.question}
+                </h2>
               )}
             </div>
 
