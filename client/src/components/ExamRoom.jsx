@@ -1362,7 +1362,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                   : 'bg-white text-slate-900 border-slate-200 hover:bg-rose-50 cursor-pointer'
                               }`}
                             >
-                              <span className="truncate pr-1">{item.text}</span>
+                              <span className="break-words whitespace-pre-wrap leading-snug pr-1.5 flex-1 text-left">{item.text}</span>
                               {answeredState ? (
                                 isItemCorrect ? (
                                   <Check className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
@@ -1463,12 +1463,20 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                     userWord && String(userWord).trim().toLowerCase() === String(correctWord).trim().toLowerCase()
                   );
 
+                  const hasSuffix = Boolean(sent.suffix && String(sent.suffix).trim().length > 0);
+
                   return (
                     <div
                       key={sent.id}
-                      className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-black/30 border border-white/10 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 text-xs sm:text-base font-semibold text-slate-200 leading-relaxed text-center"
+                      className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-black/30 border border-white/10 flex flex-col sm:flex-row ${
+                        hasSuffix ? 'sm:flex-wrap justify-center' : 'justify-between'
+                      } items-center gap-2.5 sm:gap-3.5 text-xs sm:text-base font-semibold text-slate-200 leading-relaxed text-center`}
                     >
-                      <span>{sent.prefix}</span>
+                      {sent.prefix && (
+                        <span className={!hasSuffix ? 'w-full sm:w-[30%] sm:shrink-0 break-words' : 'break-words'}>
+                          {sent.prefix}
+                        </span>
+                      )}
                       <div
                         onDragOver={(e) => !answeredState && e.preventDefault()}
                         onDrop={() => !answeredState && handleDropIntoSlot(sent.id, draggedItem)}
@@ -1480,7 +1488,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             handleDropIntoSlot(sent.id, selectedDropItem);
                           }
                         }}
-                        className={`min-w-[150px] sm:min-w-[200px] max-w-full h-11 sm:h-12 px-3 sm:px-4 rounded-xl border-2 flex items-center justify-center transition-all ${
+                        className={`${
+                          !hasSuffix
+                            ? 'w-full sm:flex-1 min-w-[180px]'
+                            : 'w-auto min-w-[150px] sm:min-w-[200px] max-w-full'
+                        } min-h-[44px] sm:min-h-[48px] h-auto py-2.5 sm:py-3 px-3.5 sm:px-4 rounded-xl border-2 flex items-center justify-center transition-all ${
                           answeredState
                             ? droppedItemObj
                               ? isSlotCorrect
@@ -1495,8 +1507,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         }`}
                       >
                         {droppedItemObj ? (
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-xs sm:text-sm">{droppedItemObj.text}</span>
+                          <div className="flex items-center justify-between gap-2.5 w-full">
+                            <span className="font-bold text-xs sm:text-sm leading-relaxed break-words whitespace-pre-wrap flex-1 text-center">
+                              {droppedItemObj.text}
+                            </span>
                             {answeredState ? (
                               isSlotCorrect ? (
                                 <Check className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
@@ -1517,7 +1531,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                           </span>
                         )}
                       </div>
-                      <span>{sent.suffix}</span>
+                      {hasSuffix && <span className="break-words">{sent.suffix}</span>}
                     </div>
                   );
                 })}
@@ -1554,7 +1568,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             setSelectedDropItem(isSelected ? null : item);
                           }
                         }}
-                        className={`px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl shadow-xl border font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 active:scale-95 ${
+                        className={`max-w-full px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl shadow-xl border font-bold text-xs sm:text-sm transition-all flex items-center gap-2 active:scale-95 ${
                           answeredState
                             ? 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
                             : isSelected
@@ -1563,7 +1577,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         }`}
                       >
                         <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{item.text}</span>
+                        <span className="leading-snug break-words whitespace-pre-wrap text-left">{item.text}</span>
                       </div>
                     );
                   })

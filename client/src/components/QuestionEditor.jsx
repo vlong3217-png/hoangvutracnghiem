@@ -1825,20 +1825,20 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                       />
                     </div>
 
-                    {/* Ô khuyết kéo thả (mô phỏng ô trống của học sinh với đáp án đúng dạng thẻ trắng) */}
-                    <div className="w-full md:w-auto md:min-w-[260px] flex flex-col">
+                    {/* Ô khuyết kéo thả (mô phỏng ô trống của học sinh với đáp án đúng dạng thẻ trắng co giãn tự động) */}
+                    <div className="w-full md:flex-1 md:min-w-[260px] flex flex-col">
                       <span className="text-[10px] text-rose-300 font-bold mb-1 uppercase flex items-center gap-1">
                         ★ Ô trống (Từ khóa đúng):
                       </span>
                       <div className="min-w-[200px] h-auto p-1.5 rounded-xl border-2 border-dashed border-rose-400/80 bg-rose-950/30 flex items-center shadow-inner">
-                        <div className="w-full p-2 bg-white text-slate-900 rounded-lg shadow-md flex items-center gap-2 border border-slate-200">
-                          <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <input
-                            type="text"
+                        <div className="w-full p-2 bg-white text-slate-900 rounded-lg shadow-md flex items-start gap-2 border border-slate-200">
+                          <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-1" />
+                          <textarea
+                            rows={Math.min(4, Math.max(1, Math.ceil((sent.correctWord?.length || 0) / 45)))}
                             value={sent.correctWord}
                             onChange={(e) => handleSentenceChange(sIdx, 'correctWord', e.target.value)}
                             placeholder="Nhập từ khóa đúng..."
-                            className="flex-1 outline-none font-bold text-slate-900 bg-transparent text-xs sm:text-sm pr-1"
+                            className="flex-1 outline-none font-bold text-slate-900 bg-transparent text-xs sm:text-sm pr-1 resize-y leading-snug"
                           />
                         </div>
                       </div>
