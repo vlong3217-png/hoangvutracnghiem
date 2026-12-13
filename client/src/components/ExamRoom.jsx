@@ -612,23 +612,39 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   // -------------------------------------------------------------
   const handleDropIntoSlot = (slotId, item) => {
     if (!item || answeredState) return;
-    const existingItemId = sentenceSlots[slotId];
-    if (existingItemId) {
-      const normalizedAll = (currentQ.draggableItems || []).map((d, idx) => {
-        if (typeof d === 'string') return { id: d, text: d };
-        return { id: d.id || d.text || `drop-${idx}`, text: d.text || d.id || String(d) };
-      });
-      const oldItem = normalizedAll.find(d => (d.id || d.text) === existingItemId);
-      if (oldItem) {
-        setAvailableDropItems(prev => [...prev, oldItem]);
+
+    const normalizedAll = (currentQ.draggableItems || []).map((d, idx) => {
+      if (typeof d === 'string') return { id: d, text: d };
+      return { id: d.id || d.text || `drop-${idx}`, text: d.text || d.id || String(d) };
+    });
+
+    const itemId = item.id || item.text;
+    if (!itemId) return;
+
+    const nextSlots = { ...sentenceSlots };
+    const existingItemId = nextSlots[slotId];
+
+    if (existingItemId === itemId) return;
+
+    const sourceSlotId = Object.keys(nextSlots).find(id => id !== slotId && nextSlots[id] === itemId);
+
+    if (sourceSlotId) {
+      if (existingItemId) {
+        // Hoán đổi hai thẻ thay vì để một thẻ xuất hiện ở hai ô.
+        nextSlots[sourceSlotId] = existingItemId;
+      } else {
+        delete nextSlots[sourceSlotId];
       }
     }
 
-    const itemId = item.id || item.text;
-    const nextSlots = { ...sentenceSlots, [slotId]: itemId };
+    nextSlots[slotId] = itemId;
+
+    const assignedItemIds = new Set(Object.values(nextSlots).filter(Boolean));
     setSentenceSlots(nextSlots);
-    const nextAvailable = availableDropItems.filter(d => (d.id || d.text) !== itemId);
-    setAvailableDropItems(nextAvailable);
+    setAvailableDropItems(normalizedAll.filter(d => {
+      const id = d.id || d.text;
+      return !assignedItemIds.has(id);
+    }));
     setDraggedItem(null);
     setSelectedDropItem(null);
   };
@@ -1479,7 +1495,19 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                       )}
                       <div
                         onDragOver={(e) => !answeredState && e.preventDefault()}
-                        onDrop={() => !answeredState && handleDropIntoSlot(sent.id, draggedItem)}
+                        onDrop={(e) => {
+                          if (answeredState) return;
+                          e.preventDefault();
+                          const draggedId = e.dataTransfer.getData('text/plain');
+                          const dropItem = draggedItem
+                            || (draggedId ? (currentQ.draggableItems || []).find(d => {
+                              const id = typeof d === 'string' ? d : (d.id || d.text);
+                              return id === draggedId;
+                            }) : null);
+                          if (dropItem) {
+                            handleDropIntoSlot(sent.id, typeof dropItem === 'string' ? { id: dropItem, text: dropItem } : dropItem);
+                          }
+                        }}
                         onClick={() => {
                           if (answeredState) return;
                           if (droppedItemId) {
@@ -1556,7 +1584,14 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                       <div
                         key={item.id || idx}
                         draggable={!answeredState}
-                        onDragStart={() => !answeredState && setDraggedItem(item)}
+                        onDragStart={(e) => {
+                          if (answeredState) return;
+                          const itemId = item.id || item.text;
+                          e.dataTransfer.setData('text/plain', String(itemId));
+                          e.dataTransfer.effectAllowed = 'move';
+                          setDraggedItem(item);
+                        }}
+                        onDragEnd={() => setDraggedItem(null)}
                         onClick={() => {
                           if (answeredState) return;
                           // Tự động tìm ô trống đầu tiên để điền ngay
