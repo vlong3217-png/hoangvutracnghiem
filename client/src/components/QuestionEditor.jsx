@@ -364,28 +364,50 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
   };
 
   // Trạng thái cho dạng Kéo thả khớp câu / Ghép nối (drag_drop)
-  const [sentences, setSentences] = useState(
-    question.sentences && question.sentences.length > 0
-      ? question.sentences
-      : [
-        { id: 1, prefix: 'Khái niệm 1 là ', correctWord: 'A', suffix: '' },
-        { id: 2, prefix: 'Khái niệm 2 là ', correctWord: 'B', suffix: '' }
-      ]
-  );
-  const [draggableItems, setDraggableItems] = useState(
-    question.draggableItems && question.draggableItems.length > 0
+  const initialSentences = question.sentences && question.sentences.length > 0
+    ? question.sentences
+    : [
+      { id: 1, prefix: 'Khái niệm 1 là ', correctWord: 'A', suffix: '' },
+      { id: 2, prefix: 'Khái niệm 2 là ', correctWord: 'B', suffix: '' }
+    ];
+  const [sentences, setSentences] = useState(initialSentences);
+
+  // Chỉ trích xuất riêng các từ gây nhiễu để hiển thị ở khung bên dưới (giống Phân loại vào cột)
+  const [dragDistractors, setDragDistractors] = useState(() => {
+    const remainingCorrect = initialSentences
+      .map(s => String(s.correctWord || '').trim())
+      .filter(Boolean);
+
+    const rawList = Array.isArray(question.draggableItems) && question.draggableItems.length > 0
       ? question.draggableItems
-      : ['A', 'B']
-  );
+      : (initialType === 'drag_drop' && Array.isArray(question.distractors) ? question.distractors : []);
+
+    const extracted = [];
+    rawList.forEach((item, idx) => {
+      const text = String(typeof item === 'object' && item !== null ? (item.text || '') : (item || '')).trim();
+      if (!text) return;
+      const isExplicitDist = typeof item === 'object' && item !== null && item.isDistractor;
+      if (!isExplicitDist) {
+        const matchIdx = remainingCorrect.findIndex(cw => cw === text);
+        if (matchIdx !== -1) {
+          remainingCorrect.splice(matchIdx, 1);
+          return;
+        }
+      }
+      extracted.push({
+        id: (typeof item === 'object' && item?.id) ? item.id : `drag-dist-${idx}-${Date.now()}`,
+        text
+      });
+    });
+
+    return extracted;
+  });
 
   const handleAddSentence = () => {
     const nextId = sentences.length + 1;
     const defaultWord = `Từ khóa ${nextId}`;
     const newSent = { id: nextId, prefix: `Mệnh đề ${nextId} là `, correctWord: defaultWord, suffix: '' };
     setSentences([...sentences, newSent]);
-    if (!draggableItems.some(item => (typeof item === 'object' ? item.text : item) === defaultWord)) {
-      setDraggableItems([...draggableItems, defaultWord]);
-    }
   };
 
   const handleRemoveSentence = (idx) => {
@@ -393,48 +415,24 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
   };
 
   const handleSentenceChange = (idx, field, value) => {
-    const oldWord = sentences[idx].correctWord;
     const updated = [...sentences];
     updated[idx] = { ...updated[idx], [field]: value };
     setSentences(updated);
-
-    if (field === 'correctWord') {
-      const updatedDraggables = draggableItems.map(item => {
-        const itemText = typeof item === 'object' ? item.text : item;
-        if (itemText === oldWord) {
-          return typeof item === 'object' ? { ...item, text: value } : value;
-        }
-        return item;
-      });
-      if (!updatedDraggables.some(item => (typeof item === 'object' ? item.text : item) === value) && value.trim()) {
-        updatedDraggables.push(value);
-      }
-      setDraggableItems(updatedDraggables);
-    }
   };
 
-  const handleAddDistractor = () => {
-    // Thêm trực tiếp ô từ khóa gây nhiễu mới để giáo viên gõ trực tiếp trên thẻ
-    setDraggableItems(prev => [
+  const handleAddDragDistractor = () => {
+    setDragDistractors(prev => [
       ...prev,
-      { id: `dist-${Date.now()}`, text: '', isDistractor: true }
+      { id: `drag-dist-${Date.now()}`, text: '' }
     ]);
   };
 
-  const handleUpdateDraggableItem = (idx, newText) => {
-    setDraggableItems(prev => {
-      const updated = [...prev];
-      if (typeof updated[idx] === 'object' && updated[idx] !== null) {
-        updated[idx] = { ...updated[idx], text: newText };
-      } else {
-        updated[idx] = { id: `item-${idx}-${Date.now()}`, text: newText, isDistractor: true };
-      }
-      return updated;
-    });
+  const handleUpdateDragDistractor = (distId, newText) => {
+    setDragDistractors(prev => prev.map(d => d.id === distId ? { ...d, text: newText } : d));
   };
 
-  const handleRemoveDraggableItem = (idx) => {
-    setDraggableItems(draggableItems.filter((_, i) => i !== idx));
+  const handleRemoveDragDistractor = (distId) => {
+    setDragDistractors(prev => prev.filter(d => d.id !== distId));
   };
 
   // Chuyển đổi dạng câu hỏi
@@ -458,7 +456,6 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
           { id: 1, prefix: 'Khái niệm 1 là ', correctWord: 'A', suffix: '' },
           { id: 2, prefix: 'Khái niệm 2 là ', correctWord: 'B', suffix: '' }
         ]);
-        setDraggableItems(['A', 'B']);
       }
     }
   };
@@ -754,9 +751,14 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
         updatedQuestion.distractors = validDistractors.map(d => d.text.trim());
       } else if (questionType === 'drag_drop') {
         updatedQuestion.sentences = sentences;
-        updatedQuestion.draggableItems = draggableItems
-          .map(item => (typeof item === 'object' && item !== null ? item.text : item))
-          .filter(t => t && String(t).trim().length > 0);
+        const validCorrectWords = sentences
+          .map(s => String(s.correctWord || '').trim())
+          .filter(Boolean);
+        const validDistractorWords = dragDistractors
+          .map(d => String(d.text || '').trim())
+          .filter(Boolean);
+        updatedQuestion.draggableItems = [...validCorrectWords, ...validDistractorWords];
+        updatedQuestion.distractors = validDistractorWords;
       }
 
       await onSave(updatedQuestion);
@@ -1858,74 +1860,58 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
               ))}
             </div>
 
-            {/* Quản lý các thẻ từ khóa kéo thả (mô phỏng đúng thẻ bài làm học sinh) */}
-            <div className="bg-[#230620] border-2 border-white/15 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
-              <div className="px-4 py-2.5 sm:px-5 sm:py-3 bg-white/5 border-b border-white/10 text-xs sm:text-sm font-black text-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <span className="text-amber-300 font-extrabold block">
-                    Danh sách thẻ từ khóa thí sinh thấy để kéo thả ({draggableItems.length})
-                  </span>
+            {/* KHUNG TỪ GÂY NHIỄU (ĐỒNG BỘ VỚI PHÂN LOẠI VÀO CỘT) */}
+            <div className="bg-[#230620] border-2 border-amber-500/30 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+              <div className="px-4 py-2.5 sm:px-5 sm:py-3 bg-amber-500/10 border-b border-amber-500/20 text-xs sm:text-sm font-black text-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>Từ gây nhiễu ({dragDistractors.length})</span>
                 </div>
                 <button
                   type="button"
-                  onClick={handleAddDistractor}
-                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-colors self-start sm:self-auto shrink-0 shadow-md"
+                  onClick={handleAddDragDistractor}
+                  className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-lg text-xs flex items-center gap-1 cursor-pointer transition-colors self-start sm:self-auto shrink-0 shadow-sm"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3 h-3" />
                   <span>Thêm từ gây nhiễu</span>
                 </button>
               </div>
 
               <div className="p-3 sm:p-4">
-                <div className="flex flex-wrap gap-2.5">
-                  {draggableItems.map((item, iIdx) => {
-                    const itemText = typeof item === 'object' && item !== null ? item.text : item;
-                    const isExplicitDistractor = typeof item === 'object' && item !== null && item.isDistractor;
-                    const isFromSentence = !isExplicitDistractor && (itemText || '').trim().length > 0 && sentences.some(s => (s.correctWord || '').trim() === itemText.trim());
-
-                    return (
+                {dragDistractors.length === 0 ? (
+                  <div className="text-center py-4 text-slate-400 text-xs flex items-center justify-center">
+                    <span>Chưa có từ gây nhiễu nào.</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    {dragDistractors.map((dist, dIdx) => (
                       <div
-                        key={iIdx}
-                        className={`p-2 sm:p-2.5 rounded-xl shadow-md flex items-center gap-2 border transition-all ${
-                          isFromSentence
-                            ? 'bg-white text-slate-900 border-slate-200'
-                            : 'bg-amber-50 text-slate-900 border-2 border-amber-300 hover:border-amber-400'
-                        }`}
+                        key={dist.id || dIdx}
+                        className="p-2 sm:p-2.5 bg-amber-50 border-2 border-amber-300 rounded-xl shadow-md flex items-center justify-between gap-2 text-slate-900 group hover:border-amber-400 transition-all"
                       >
-                        <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        {isFromSentence ? (
-                          <span className="font-bold text-xs sm:text-sm select-none">{itemText}</span>
-                        ) : (
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
                           <input
                             type="text"
-                            value={itemText}
+                            value={dist.text}
                             placeholder="Nhập từ gây nhiễu..."
-                            onChange={(e) => handleUpdateDraggableItem(iIdx, e.target.value)}
-                            className="font-bold text-xs sm:text-sm text-slate-900 bg-transparent outline-none border-b border-dashed border-amber-400/80 focus:border-amber-600 min-w-[120px] max-w-[240px]"
-                            autoFocus={itemText === ''}
+                            onChange={(e) => handleUpdateDragDistractor(dist.id, e.target.value)}
+                            className="flex-1 outline-none font-bold text-slate-900 bg-transparent text-xs sm:text-sm truncate"
+                            autoFocus={dist.text === ''}
                           />
-                        )}
-                        {isFromSentence ? (
-                          <span className="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full font-bold shrink-0">
-                            Đáp án
-                          </span>
-                        ) : (
-                          <span className="text-[10px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-full font-bold shrink-0">
-                            Gây nhiễu
-                          </span>
-                        )}
+                        </div>
                         <button
                           type="button"
-                          onClick={() => handleRemoveDraggableItem(iIdx)}
-                          className="text-slate-400 hover:text-rose-600 p-0.5 rounded hover:bg-rose-50 cursor-pointer ml-1 transition-colors shrink-0"
-                          title="Xóa thẻ từ khóa này"
+                          onClick={() => handleRemoveDragDistractor(dist.id)}
+                          className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 cursor-pointer shrink-0 transition-colors"
+                          title="Xóa từ gây nhiễu này"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    );
-                  })}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
