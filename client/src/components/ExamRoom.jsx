@@ -1386,8 +1386,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
             <div className="bg-[#230620] border-2 border-white/15 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
               <div className="px-4 py-2.5 sm:px-5 sm:py-3 border-b border-white/10 text-xs sm:text-sm font-black text-slate-200 flex items-center justify-between">
                 <span>Mục cần phân loại ({unassignedItems.length})</span>
-                <span className="text-[11px] text-slate-400 font-normal sm:hidden">Chạm vào mục rồi chạm vào nhóm ở trên</span>
-                <span className="text-[11px] text-slate-400 font-normal hidden sm:inline">Kéo thả mục vào cột hoặc click để chọn</span>
               </div>
 
               <div className="p-2.5 sm:p-3.5 overflow-y-auto max-h-[220px]">
@@ -1441,14 +1439,9 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 </span>
                 {renderQuestionWithMedia(
                   currentQ,
-                  <>
-                    <h2 className="text-sm sm:text-xl font-black text-slate-200">
-                      {currentQ.question}
-                    </h2>
-                    <p className="text-[11px] sm:text-xs text-slate-400 mt-1">
-                      Chạm vào từ khóa bên dưới để tự động điền vào chỗ trống, hoặc kéo thả vào ô.
-                    </p>
-                  </>,
+                  <h2 className="text-sm sm:text-xl font-black text-slate-200">
+                    {currentQ.question}
+                  </h2>,
                   'max-h-40 sm:max-h-52'
                 )}
               </div>
@@ -1788,14 +1781,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 'max-h-40 sm:max-h-52'
               )}
             </div>
-
-            {/* Hướng dẫn hoặc gợi ý khi làm đục lỗ */}
-            {currentQ.blanks && (
-              <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-300 bg-white/5 border border-white/10 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl backdrop-blur-md">
-                <Lightbulb className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>Hãy điền đầy đủ các ô trống rồi bấm <b>"Gửi câu trả lời"</b> ở góc dưới.</span>
-              </div>
-            )}
           </div>
         )}
 

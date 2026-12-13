@@ -1353,9 +1353,6 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                 <span className="text-xs font-bold text-purple-300 uppercase tracking-wider block">
                   Thiết lập các ý theo đoạn văn
                 </span>
-                <span className="text-[11px] text-slate-300 font-normal">
-                  Đoạn văn đọc hiểu được nhập ở khung trên. Mỗi ý con bên dưới có thể chọn dạng "Đúng / Sai" hoặc "Điền vào chỗ trống".
-                </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -1561,9 +1558,6 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
               placeholder="Nhập đáp án đúng chuẩn (Ví dụ: LAN, Hệ điều hành, 1945)..."
               className="w-full bg-white/10 border-2 border-indigo-500/50 rounded-xl px-4 py-3 text-white text-base font-normal outline-none focus:border-indigo-400"
             />
-            <p className="text-[11px] text-white/60">
-              💡 Hệ thống sẽ tự động đối chiếu không phân biệt chữ hoa, chữ thường và khoảng trắng thừa.
-            </p>
           </div>
         )}
 
@@ -1607,9 +1601,6 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
               <div>
                 <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block">
                   Thiết lập các nhóm và mục phân loại
-                </span>
-                <span className="text-[11px] text-slate-300 font-normal">
-                  Giao diện mô phỏng trực quan theo bài làm học sinh (đồng bộ cột màu xanh dương, xanh màu lá...).
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -1723,9 +1714,6 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                 <div className="flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
                   <span>Đáp án gây nhiễu ({distractorItems.length})</span>
-                  <span className="text-[10px] text-amber-400/80 font-normal hidden sm:inline">
-                    (Không thuộc bất kỳ nhóm nào, xuất hiện trong danh sách lựa chọn của thí sinh để thử thách)
-                  </span>
                 </div>
                 <button
                   type="button"
@@ -1739,9 +1727,8 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
 
               <div className="p-3 sm:p-4">
                 {distractorItems.length === 0 ? (
-                  <div className="text-center py-4 text-slate-400 text-xs flex flex-col items-center justify-center gap-1">
+                  <div className="text-center py-4 text-slate-400 text-xs flex items-center justify-center">
                     <span>Chưa có đáp án gây nhiễu nào.</span>
-                    <span className="text-[11px] text-white/40">Bấm nút "Thêm đáp gây nhiễu" ở góc phải để bổ sung các mục đánh lừa thí sinh.</span>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
@@ -1786,9 +1773,6 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
               <div>
                 <span className="text-xs font-bold text-rose-300 uppercase tracking-wider block">
                   Thiết lập câu ghép nối & từ khóa kéo thả
-                </span>
-                <span className="text-[11px] text-slate-300 font-normal">
-                  Giao diện mô phỏng trực quan theo bài làm học sinh (câu văn chứa ô khuyết và thẻ kéo thả).
                 </span>
               </div>
               <button
@@ -1880,9 +1864,6 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                 <div>
                   <span className="text-amber-300 font-extrabold block">
                     Danh sách thẻ từ khóa thí sinh thấy để kéo thả ({draggableItems.length})
-                  </span>
-                  <span className="text-[10px] text-white/50 font-normal">
-                    Bao gồm các từ khóa đúng ở trên và các từ gây nhiễu để tăng độ khó thử thách thí sinh.
                   </span>
                 </div>
                 <button
