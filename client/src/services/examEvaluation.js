@@ -25,7 +25,10 @@ export function evaluateUserAnswers(questions = [], selectedAnswers = {}) {
       isCorrect = correctList.length > 0 && JSON.stringify(correctList) === JSON.stringify(userList);
     } else if (q.type === 'true_false_multi' || q.type === 'true_false') {
       const subAns = typeof userAns === 'object' && userAns !== null ? userAns : {};
-      const parts = q.parts || [];
+      const parts = (q.parts || []).map((p, idx) => ({
+        ...p,
+        id: p.id || String.fromCharCode(65 + idx)
+      }));
       const correctParts = parts.filter(p => {
         const isFill = p.type === 'fill_blank' || (p.correctAnswer !== undefined && p.correctAnswer !== '' && p.type !== 'true_false');
         if (isFill) {
@@ -59,7 +62,10 @@ export function evaluateUserAnswers(questions = [], selectedAnswers = {}) {
       }
     } else if (q.type === 'drag_drop') {
       const userSlots = typeof userAns === 'object' && userAns !== null ? userAns : {};
-      const sentences = q.sentences || [];
+      const sentences = (q.sentences || []).map((s, idx) => ({
+        ...s,
+        id: s.id ?? (idx + 1)
+      }));
       isCorrect = sentences.length > 0 && sentences.every(s => {
         const userChoice = String(userSlots[s.id] || '').trim().toLowerCase();
         const correctChoice = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim().toLowerCase();
@@ -68,11 +74,30 @@ export function evaluateUserAnswers(questions = [], selectedAnswers = {}) {
     } else if (q.type === 'categorize') {
       const userAssignments = typeof userAns === 'object' && userAns !== null ? userAns : {};
       const items = q.items || [];
-      isCorrect = items.length > 0 && items.every(it => {
+      const distractorTexts = (q.distractors || [])
+        .map(d => (typeof d === 'string' ? d : (d?.text || '')).trim().toLowerCase())
+        .filter(Boolean);
+
+      const validItems = items.filter(it => !it.isDistractor && (it.categoryId || it.targetCategory) && it.categoryId !== 'distractor');
+      const allValidMatch = validItems.length > 0 && validItems.every(it => {
         const targetColId = it.categoryId || it.targetCategory;
         const targetCol = userAssignments[targetColId] || [];
-        return targetCol.some(cItem => cItem.id === it.id || cItem.text === it.text);
+        return targetCol.some(cItem => cItem.id === it.id || String(cItem.text || '').trim().toLowerCase() === String(it.text || '').trim().toLowerCase());
       });
+
+      let hasDistractorOrWrong = false;
+      Object.entries(userAssignments).forEach(([colId, colItems]) => {
+        (colItems || []).forEach(cItem => {
+          const cText = String(cItem.text || '').trim().toLowerCase();
+          if (cItem.isDistractor || !cItem.categoryId || cItem.categoryId === 'distractor' || distractorTexts.includes(cText)) {
+            hasDistractorOrWrong = true;
+          } else if (cItem.categoryId !== colId) {
+            hasDistractorOrWrong = true;
+          }
+        });
+      });
+
+      isCorrect = allValidMatch && !hasDistractorOrWrong;
     } else if (q.type === 'essay') {
       const essayObj = typeof userAns === 'object' && userAns !== null ? userAns : { text: userAns };
       const aiScore = essayObj?.aiResult?.score ?? (essayObj?.score ?? 0);

@@ -1091,7 +1091,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                       <span>Đảo đáp án</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      Xáo trộn ngẫu nhiên thứ tự các phương án lựa chọn trong câu hỏi
+                      Xáo trộn ngẫu nhiên thứ tự các phương án và các ý trong mọi dạng câu hỏi
                     </div>
                   </div>
                   <button

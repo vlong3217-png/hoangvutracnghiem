@@ -180,33 +180,108 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const [tempApiKey, setTempApiKey] = useState(getGeminiApiKey());
 
-  // CHUẨN BỊ DANH SÁCH CÂU HỎI LÀM BÀI (ĐỒNG BỘ CÀI ĐẶT ĐẢO CÂU HỎI & ĐẢO ĐÁP ÁN)
+  // CHUẨN BỊ DANH SÁCH CÂU HỎI LÀM BÀI (ĐỒNG BỘ CÀI ĐẶT ĐẢO CÂU HỎI & ĐẢO ĐÁP ÁN TOÀN DIỆN)
   const [questions] = useState(() => {
+    const shuffleArray = (arr) => {
+      if (!Array.isArray(arr) || arr.length <= 1) return Array.isArray(arr) ? [...arr] : [];
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
     let list = exam.questions && Array.isArray(exam.questions) ? [...exam.questions] : [];
 
     // 1. Nếu đề thi bật "Đảo câu hỏi" (shuffleQuestions)
     if (exam.shuffleQuestions && list.length > 1) {
-      for (let i = list.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [list[i], list[j]] = [list[j], list[i]];
-      }
+      list = shuffleArray(list);
     }
 
-    // 2. Nếu đề thi bật "Đảo đáp án" (shuffleAnswers)
+    // 2. Nếu đề thi bật "Đảo đáp án" (shuffleAnswers) -> Đảo các ý ở tất cả các dạng câu hỏi
     if (exam.shuffleAnswers) {
       list = list.map(q => {
-        if (q.options && Array.isArray(q.options) && q.options.length > 1) {
-          const shuffledOpts = [...q.options];
-          for (let i = shuffledOpts.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [shuffledOpts[i], shuffledOpts[j]] = [shuffledOpts[j], shuffledOpts[i]];
-          }
-          return {
-            ...q,
-            options: shuffledOpts
-          };
+        const nextQ = { ...q };
+
+        // A. Trắc nghiệm 1 hoặc nhiều đáp án: đảo options
+        if (Array.isArray(q.options) && q.options.length > 1) {
+          nextQ.options = shuffleArray(q.options);
         }
-        return q;
+
+        // B. Đoạn văn (true_false_multi / true_false): đảo toàn bộ các ý con (parts)
+        if (Array.isArray(q.parts) && q.parts.length > 1) {
+          const normalizedParts = q.parts.map((p, idx) => ({
+            ...p,
+            id: p.id || String.fromCharCode(65 + idx)
+          }));
+          nextQ.parts = shuffleArray(normalizedParts);
+        }
+
+        // C. Phân loại vào cột (categorize): đảo cả thứ tự các cột nhóm & trộn đều toàn bộ thẻ mục (kể cả thẻ gây nhiễu)
+        if (q.type === 'categorize' || Array.isArray(q.categories) || Array.isArray(q.items)) {
+          if (Array.isArray(q.categories) && q.categories.length > 1) {
+            const normalizedCats = q.categories.map((c, idx) => ({
+              ...c,
+              id: c.id || `cat-${idx}`
+            }));
+            nextQ.categories = shuffleArray(normalizedCats);
+          }
+
+          const mergedItems = Array.isArray(q.items)
+            ? q.items.map((it, idx) => {
+                const isDist = Boolean(it.isDistractor || !it.categoryId || it.categoryId === 'distractor');
+                return {
+                  ...it,
+                  id: it.id || `item-${idx}`,
+                  text: it.text || it.name || `Mục ${idx + 1}`,
+                  categoryId: isDist ? null : (it.categoryId || it.targetCategory),
+                  isDistractor: isDist
+                };
+              })
+            : [];
+
+          if (Array.isArray(q.distractors)) {
+            q.distractors.forEach((d, dIdx) => {
+              const text = typeof d === 'string' ? d : (d?.text || d?.name || String(d));
+              if (!mergedItems.some(it => String(it.text).trim().toLowerCase() === String(text).trim().toLowerCase())) {
+                mergedItems.push({
+                  id: `dist-${dIdx}`,
+                  text,
+                  categoryId: null,
+                  isDistractor: true
+                });
+              }
+            });
+          }
+
+          if (mergedItems.length > 1) {
+            nextQ.items = shuffleArray(mergedItems);
+          }
+        }
+
+        // D. Kéo thả khớp câu / Ghép nối (drag_drop): đảo cả thứ tự các dòng vế câu & các thẻ từ khóa kéo thả
+        if (q.type === 'drag_drop' || Array.isArray(q.sentences) || Array.isArray(q.draggableItems)) {
+          if (Array.isArray(q.sentences) && q.sentences.length > 1) {
+            const normalizedSentences = q.sentences.map((s, idx) => ({
+              ...s,
+              id: s.id ?? (idx + 1)
+            }));
+            nextQ.sentences = shuffleArray(normalizedSentences);
+          }
+
+          const rawDraggable = Array.isArray(q.draggableItems) && q.draggableItems.length > 0
+            ? [...q.draggableItems]
+            : (Array.isArray(q.sentences)
+                ? q.sentences.map(s => s.correctWord || s.correctItemId || s.correctAnswer).filter(Boolean)
+                : []);
+
+          if (rawDraggable.length > 1) {
+            nextQ.draggableItems = shuffleArray(rawDraggable);
+          }
+        }
+
+        return nextQ;
       });
     }
 
@@ -247,7 +322,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       if (Array.isArray(currentQ.distractors)) {
         currentQ.distractors.forEach((d, dIdx) => {
           const text = typeof d === 'string' ? d : (d.text || d.name || String(d));
-          if (!rawItems.some(it => it.text === text)) {
+          if (!rawItems.some(it => String(it.text || '').trim().toLowerCase() === String(text).trim().toLowerCase())) {
             rawItems.push({
               id: `dist-${dIdx}`,
               text: text,
