@@ -786,30 +786,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     }, 2000);
   };
 
-  // Lắng nghe phím Enter để nộp bài cho Phân loại cột và Kéo thả
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key !== 'Enter' || answeredState) return;
-
-      if (currentQ?.type === 'categorize') {
-        const hasAssigned = Object.values(columnAssignments).some(arr => arr && arr.length > 0);
-        if (hasAssigned) {
-          e.preventDefault();
-          handleSubmitCategorize();
-        }
-      } else if (currentQ?.type === 'drag_drop') {
-        const hasSlotFilled = Object.keys(sentenceSlots).length > 0;
-        if (hasSlotFilled) {
-          e.preventDefault();
-          handleSubmitDragDrop();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [answeredState, currentQ?.type, columnAssignments, sentenceSlots]);
-
   const handleRemoveFromSlot = (slotId) => {
     if (answeredState) return;
     const itemId = sentenceSlots[slotId];
@@ -921,6 +897,69 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       handleNext();
     }, 2000);
   };
+
+  // Lắng nghe phím tắt bàn phím:
+  // - Phím số 1, 2, 3, 4... để chọn đáp án cho câu 1 đáp án & nhiều đáp án
+  // - Phím Enter để nộp đáp án cho câu nhiều đáp án, Phân loại cột và Kéo thả
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (answeredState || showSkippedModal || showExitConfirm || showApiKeyModal) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const activeEl = document.activeElement;
+      const activeTag = activeEl?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeEl?.isContentEditable) {
+        return;
+      }
+
+      const isChoiceQuestion = !currentQ?.type || currentQ.type === 'single' || currentQ.type === 'multiple';
+
+      // 1. Nhấn phím số 1..9 (hàng phím số hoặc Numpad) để chọn/bỏ chọn đáp án theo thứ tự hiển thị
+      if (isChoiceQuestion && /^[1-9]$/.test(e.key)) {
+        const optIdx = parseInt(e.key, 10) - 1;
+        const opts = currentQ?.options || [];
+        if (optIdx >= 0 && optIdx < opts.length) {
+          e.preventDefault();
+          handleSelectOption(opts[optIdx].id);
+        }
+        return;
+      }
+
+      // 2. Nhấn phím Enter để gửi câu trả lời
+      if (e.key === 'Enter') {
+        if (currentQ?.type === 'multiple') {
+          if (multiSelectedOpts.length > 0) {
+            e.preventDefault();
+            handleSubmitMultipleChoice();
+          }
+        } else if (currentQ?.type === 'categorize') {
+          const hasAssigned = Object.values(columnAssignments).some(arr => arr && arr.length > 0);
+          if (hasAssigned) {
+            e.preventDefault();
+            handleSubmitCategorize();
+          }
+        } else if (currentQ?.type === 'drag_drop') {
+          const hasSlotFilled = Object.keys(sentenceSlots).length > 0;
+          if (hasSlotFilled) {
+            e.preventDefault();
+            handleSubmitDragDrop();
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    answeredState,
+    showSkippedModal,
+    showExitConfirm,
+    showApiKeyModal,
+    currentQ,
+    multiSelectedOpts,
+    columnAssignments,
+    sentenceSlots
+  ]);
 
   // Kiểm tra 1 câu hỏi đã được hoàn thành trọn vẹn hay chưa (cho tất cả 7 dạng)
   const isQuestionCompleted = (q, ansMap = selectedAnswersRef.current) => {
