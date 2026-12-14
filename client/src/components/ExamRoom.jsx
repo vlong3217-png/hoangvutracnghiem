@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { gradeEssayWithGemini, getGeminiApiKey, setGeminiApiKey } from '../services/geminiService';
 import { getExamProgress, saveExamProgress, clearExamProgress } from '../services/examProgress';
+import { evaluateUserAnswers } from '../services/examEvaluation';
 import { resolveQuestionVerticalLayout } from '../utils/questionLayout';
 import { normalizeSentences } from '../utils/dragDrop';
 
@@ -74,9 +75,50 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const skippedIdsRef = useRef(skippedQuestionIds);
   const [showSkippedModal, setShowSkippedModal] = useState(false);
 
+  // STATE VÒNG LÀM LẠI CÂU SAI (MỖI CÂU SAI TỐI ĐA 1 LẦN DUY NHẤT)
+  const [isRetryRound, setIsRetryRound] = useState(() => Boolean(saved?.isRetryRound));
+  const isRetryRoundRef = useRef(isRetryRound);
+  const [retryQueueIds, setRetryQueueIds] = useState(() =>
+    Array.isArray(saved?.retryQueueIds) ? saved.retryQueueIds : []
+  );
+  const retryQueueIdsRef = useRef(retryQueueIds);
+  const [retriedDoneIds, setRetriedDoneIds] = useState(() =>
+    Array.isArray(saved?.retriedDoneIds) ? saved.retriedDoneIds : []
+  );
+  const retriedDoneIdsRef = useRef(retriedDoneIds);
+  const [backupWrongAnswers, setBackupWrongAnswers] = useState(() =>
+    saved?.backupWrongAnswers && typeof saved.backupWrongAnswers === 'object' ? saved.backupWrongAnswers : {}
+  );
+  const backupWrongAnswersRef = useRef(backupWrongAnswers);
+  const [retryRoundStep, setRetryRoundStep] = useState(0);
+  const [retryRoundBanner, setRetryRoundBanner] = useState(false);
+
   useEffect(() => {
     skippedIdsRef.current = skippedQuestionIds;
   }, [skippedQuestionIds]);
+
+  useEffect(() => {
+    isRetryRoundRef.current = isRetryRound;
+  }, [isRetryRound]);
+
+  useEffect(() => {
+    retryQueueIdsRef.current = retryQueueIds;
+  }, [retryQueueIds]);
+
+  useEffect(() => {
+    retriedDoneIdsRef.current = retriedDoneIds;
+  }, [retriedDoneIds]);
+
+  useEffect(() => {
+    backupWrongAnswersRef.current = backupWrongAnswers;
+  }, [backupWrongAnswers]);
+
+  useEffect(() => {
+    if (retryRoundBanner) {
+      const timer = setTimeout(() => setRetryRoundBanner(false), 4500);
+      return () => clearTimeout(timer);
+    }
+  }, [retryRoundBanner]);
 
   const markQuestionCompleted = (qId) => {
     if (qId === undefined || qId === null) return;
@@ -84,6 +126,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       const next = skippedIdsRef.current.filter(id => id !== qId);
       skippedIdsRef.current = next;
       setSkippedQuestionIds(next);
+    }
+    if (isRetryRoundRef.current && !retriedDoneIdsRef.current.includes(qId)) {
+      const nextDone = [...retriedDoneIdsRef.current, qId];
+      retriedDoneIdsRef.current = nextDone;
+      setRetriedDoneIds(nextDone);
     }
   };
 
@@ -101,8 +148,17 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       clearExamProgress(currentUser, exam.id);
       selectedAnswersRef.current = {};
       skippedIdsRef.current = [];
+      isRetryRoundRef.current = false;
+      retryQueueIdsRef.current = [];
+      retriedDoneIdsRef.current = [];
+      backupWrongAnswersRef.current = {};
       setSelectedAnswers({});
       setSkippedQuestionIds([]);
+      setIsRetryRound(false);
+      setRetryQueueIds([]);
+      setRetriedDoneIds([]);
+      setBackupWrongAnswers({});
+      setRetryRoundBanner(false);
       setCurrentIdx(0);
       setScore(0);
       setStreak(0);
@@ -144,6 +200,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       currentIdx,
       selectedAnswers,
       skippedQuestionIds,
+      isRetryRound,
+      retryQueueIds,
+      retriedDoneIds,
+      backupWrongAnswers,
       score,
       streak,
       maxStreak,
@@ -152,7 +212,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       percent,
       completed: false
     });
-  }, [currentIdx, selectedAnswers, skippedQuestionIds, score, streak, maxStreak]);
+  }, [currentIdx, selectedAnswers, skippedQuestionIds, isRetryRound, retryQueueIds, retriedDoneIds, backupWrongAnswers, score, streak, maxStreak]);
 
   // Cập nhật chuỗi câu đúng liên tiếp (streak & maxStreak)
   const recordOutcome = (isCorrect) => {
@@ -344,15 +404,16 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       clearTimeout(partTransitionTimerRef.current);
       partTransitionTimerRef.current = null;
     }
+    const latestAns = selectedAnswersRef.current?.[currentQ.id];
     setShowInstantAnswer(false);
     setAnsweredState(null);
     setPartInputText('');
-    setMultiSelectedOpts(Array.isArray(selectedAnswers[currentQ.id]) ? selectedAnswers[currentQ.id] : []);
+    setMultiSelectedOpts(Array.isArray(latestAns) ? latestAns : []);
 
     if (currentQ.type === 'true_false_multi' || currentQ.type === 'true_false') {
       const parts = currentQ.parts || [];
-      const existingSub = (selectedAnswers[currentQ.id] && typeof selectedAnswers[currentQ.id] === 'object')
-        ? selectedAnswers[currentQ.id]
+      const existingSub = (latestAns && typeof latestAns === 'object')
+        ? latestAns
         : {};
       const hasUnanswered = parts.some((p, idx) => {
         const pid = p.id || String.fromCharCode(65 + idx);
@@ -404,10 +465,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       setAvailableDropItems(normalized);
       setSelectedDropItem(null);
     } else if (currentQ.type === 'short_answer' || currentQ.type === 'fill_blank') {
-      setShortInputText(selectedAnswers[currentQ.id] || '');
-      setClozeAnswers(typeof selectedAnswers[currentQ.id] === 'object' ? selectedAnswers[currentQ.id] : {});
+      setShortInputText(typeof latestAns === 'string' ? latestAns : '');
+      setClozeAnswers(latestAns && typeof latestAns === 'object' ? latestAns : {});
     } else if (currentQ.type === 'essay') {
-      const existing = selectedAnswers[currentQ.id];
+      const existing = latestAns;
       if (typeof existing === 'object' && existing !== null) {
         setEssayAnswer(existing.text || '');
         setEssayAiResult(existing.aiResult || null);
@@ -416,7 +477,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         setEssayAiResult(null);
       }
     }
-  }, [currentIdx, currentQ.id]);
+  }, [currentIdx, currentQ.id, retryRoundStep]);
 
   const playSound = (isWin) => {
     if (isMuted) return;
@@ -1000,20 +1061,52 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
   // Danh sách ID câu hỏi đã bỏ qua thực tế còn chưa hoàn thành
   const activeSkippedIds = skippedQuestionIds.filter(qId => {
+    if (isRetryRound && retriedDoneIds.includes(qId)) return false;
     const q = questions.find(item => item.id === qId);
     return q && !isQuestionCompleted(q, selectedAnswers);
   });
 
+  // Lấy danh sách ID các câu sai trong vòng làm lại còn chưa được làm lại
+  const getPendingRetryIds = (ansMap = selectedAnswersRef.current) => {
+    return retryQueueIdsRef.current.filter(id => {
+      if (retriedDoneIdsRef.current.includes(id)) return false;
+      const q = questions.find(item => item.id === id);
+      return q && !isQuestionCompleted(q, ansMap);
+    });
+  };
+
   const submitFinalExam = () => {
     const elapsedSeconds = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+    const finalAnswers = { ...selectedAnswersRef.current };
+
+    // Nếu đang ở vòng làm lại câu sai mà học sinh bấm nộp bài sớm (chưa làm lại một số câu),
+    // khôi phục lại đáp án lượt 1 của các câu chưa làm lại đó để không bị mất dữ liệu cũ
+    if (isRetryRoundRef.current && backupWrongAnswersRef.current) {
+      Object.entries(backupWrongAnswersRef.current).forEach(([qId, oldAns]) => {
+        const qObj = questions.find(q => String(q.id) === String(qId));
+        const key = qObj ? qObj.id : qId;
+        if (!qObj || !isQuestionCompleted(qObj, finalAnswers)) {
+          if (finalAnswers[key] === undefined || (qObj && (qObj.type === 'true_false_multi' || qObj.type === 'true_false'))) {
+            finalAnswers[key] = oldAns;
+          }
+        }
+      });
+    }
+
+    selectedAnswersRef.current = finalAnswers;
+
     saveExamProgress(currentUser, exam.id, {
       currentIdx: questions.length - 1,
-      selectedAnswers: selectedAnswersRef.current,
+      selectedAnswers: finalAnswers,
       skippedQuestionIds: [],
+      isRetryRound: false,
+      retryQueueIds: [],
+      retriedDoneIds: [],
+      backupWrongAnswers: {},
       score: scoreRef.current || score,
       streak: maxStreakRef.current || streak,
       maxStreak: maxStreakRef.current || maxStreak,
-      answeredCount: Object.keys(selectedAnswersRef.current).length,
+      answeredCount: Object.keys(finalAnswers).length,
       totalQuestions: questions.length,
       percent: 100,
       completed: true
@@ -1021,12 +1114,82 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     onSubmitExam({
       exam,
       questions,
-      selectedAnswers: selectedAnswersRef.current,
+      selectedAnswers: finalAnswers,
       score: scoreRef.current || score,
       streak: maxStreakRef.current || streak,
       timeSpent: elapsedSeconds,
       warnings: 0
     });
+  };
+
+  // Kiểm tra khi kết thúc lượt 1: nếu đề bật "Làm lại câu sai" và có câu sai -> tự động vào vòng làm lại (tối đa 1 lần/câu)
+  const startRetryRoundIfNeededOrSubmit = () => {
+    if (!exam?.retryWrongAnswers || isRetryRoundRef.current) {
+      submitFinalExam();
+      return;
+    }
+
+    const evaluation = evaluateUserAnswers(questions, selectedAnswersRef.current);
+    const wrongQuestions = (evaluation.evaluatedQuestions || []).filter(eq => !eq.isCorrect);
+
+    if (wrongQuestions.length === 0) {
+      submitFinalExam();
+      return;
+    }
+
+    const wrongIds = wrongQuestions.map(wq => wq.id);
+    const nextSelected = { ...selectedAnswersRef.current };
+    const backupMap = {};
+
+    wrongQuestions.forEach(wq => {
+      if (nextSelected[wq.id] !== undefined) {
+        backupMap[wq.id] = nextSelected[wq.id];
+      }
+
+      // Với câu Đoạn văn (true_false_multi / true_false): giữ lại các ý đã đúng ở lượt 1, chỉ làm lại 1 lần các ý bị sai
+      if ((wq.type === 'true_false_multi' || wq.type === 'true_false') && Array.isArray(wq.parts) && wq.parts.length > 0) {
+        const prevSub = (nextSelected[wq.id] && typeof nextSelected[wq.id] === 'object') ? nextSelected[wq.id] : {};
+        const keptCorrectParts = {};
+        wq.parts.forEach((part, idx) => {
+          const pid = part.id || String.fromCharCode(65 + idx);
+          const res = evaluatePartResult(part, prevSub[pid]);
+          if (res.answered && res.isCorrect) {
+            keptCorrectParts[pid] = prevSub[pid];
+          }
+        });
+        if (Object.keys(keptCorrectParts).length > 0 && Object.keys(keptCorrectParts).length < wq.parts.length) {
+          nextSelected[wq.id] = keptCorrectParts;
+        } else {
+          delete nextSelected[wq.id];
+        }
+      } else {
+        delete nextSelected[wq.id];
+      }
+    });
+
+    backupWrongAnswersRef.current = backupMap;
+    setBackupWrongAnswers(backupMap);
+
+    selectedAnswersRef.current = nextSelected;
+    setSelectedAnswers(nextSelected);
+
+    skippedIdsRef.current = [];
+    setSkippedQuestionIds([]);
+
+    retryQueueIdsRef.current = wrongIds;
+    setRetryQueueIds(wrongIds);
+
+    retriedDoneIdsRef.current = [];
+    setRetriedDoneIds([]);
+
+    isRetryRoundRef.current = true;
+    setIsRetryRound(true);
+    setRetryRoundStep(prev => prev + 1);
+    setRetryRoundBanner(true);
+
+    const firstWrongIdx = questions.findIndex(q => q.id === wrongIds[0]);
+    setSlideDirection('next');
+    setCurrentIdx(firstWrongIdx !== -1 ? firstWrongIdx : 0);
   };
 
   // -------------------------------------------------------------
@@ -1041,7 +1204,43 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
     setSlideDirection('next');
 
-    // Tìm câu tiếp theo phía sau chưa hoàn thành
+    // Trường hợp đang trong Vòng Làm lại câu sai: chỉ duyệt trong các câu sai chưa làm lại
+    if (isRetryRoundRef.current) {
+      const pendingIds = getPendingRetryIds();
+      let nextRetryIdx = -1;
+
+      for (let i = currentIdx + 1; i < questions.length; i++) {
+        const qId = questions[i].id;
+        if (pendingIds.includes(qId) && !skippedIdsRef.current.includes(qId)) {
+          nextRetryIdx = i;
+          break;
+        }
+      }
+
+      if (nextRetryIdx === -1) {
+        for (let i = 0; i < currentIdx; i++) {
+          const qId = questions[i].id;
+          if (pendingIds.includes(qId) && !skippedIdsRef.current.includes(qId)) {
+            nextRetryIdx = i;
+            break;
+          }
+        }
+      }
+
+      if (nextRetryIdx !== -1) {
+        setCurrentIdx(nextRetryIdx);
+        return;
+      }
+
+      if (pendingIds.length > 0) {
+        setShowSkippedModal(true);
+      } else {
+        submitFinalExam();
+      }
+      return;
+    }
+
+    // Tìm câu tiếp theo phía sau chưa hoàn thành (Lượt 1)
     let nextUnansweredIdx = -1;
     for (let i = currentIdx + 1; i < questions.length; i++) {
       if (!isQuestionCompleted(questions[i], selectedAnswersRef.current)) {
@@ -1055,7 +1254,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       return;
     }
 
-    // Nếu đã ở cuối đề mà vẫn còn câu bỏ qua chưa làm -> mở danh sách câu bỏ qua để chọn làm lại hoặc nộp bài
+    // Nếu đã ở cuối đề mà vẫn còn câu bỏ qua chưa làm -> mở danh sách câu bỏ qua để chọn làm lại hoặc tiếp tục
     const remainingSkipped = skippedIdsRef.current.filter(id => {
       const q = questions.find(item => item.id === id);
       return q && !isQuestionCompleted(q, selectedAnswersRef.current);
@@ -1064,7 +1263,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     if (remainingSkipped.length > 0) {
       setShowSkippedModal(true);
     } else {
-      submitFinalExam();
+      startRetryRoundIfNeededOrSubmit();
     }
   };
 
@@ -1227,6 +1426,42 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const handleNext = () => {
     setSlideDirection('next');
 
+    // TRƯỜNG HỢP ĐANG TRONG VÒNG LÀM LẠI CÂU SAI (MỖI CÂU TỐI ĐA 1 LẦN DUY NHẤT)
+    if (isRetryRoundRef.current) {
+      const pendingIds = getPendingRetryIds();
+      if (pendingIds.length === 0) {
+        submitFinalExam();
+        return;
+      }
+
+      // Ưu tiên câu sai tiếp theo phía sau chưa bấm bỏ qua
+      let nextRetryIdx = -1;
+      for (let i = currentIdx + 1; i < questions.length; i++) {
+        const qId = questions[i].id;
+        if (pendingIds.includes(qId) && !skippedIdsRef.current.includes(qId)) {
+          nextRetryIdx = i;
+          break;
+        }
+      }
+
+      if (nextRetryIdx !== -1) {
+        setCurrentIdx(nextRetryIdx);
+        return;
+      }
+
+      // Tiếp theo tìm câu bất kỳ trong danh sách cần làm lại chưa bấm bỏ qua, hoặc quay lại câu từng bỏ qua trong vòng này
+      const firstNotSkippedId = pendingIds.find(id => !skippedIdsRef.current.includes(id));
+      const targetId = firstNotSkippedId !== undefined ? firstNotSkippedId : pendingIds[0];
+      const targetIdx = questions.findIndex(q => q.id === targetId);
+      if (targetIdx !== -1) {
+        setCurrentIdx(targetIdx);
+        return;
+      }
+
+      submitFinalExam();
+      return;
+    }
+
     // 1. Tìm câu tiếp theo phía sau chưa hoàn thành (giúp khi làm lại câu bỏ qua không bị nhảy vào các câu đã làm rồi)
     let nextUnansweredIdx = -1;
     for (let i = currentIdx + 1; i < questions.length; i++) {
@@ -1255,8 +1490,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       }
     }
 
-    // 3. Đã hoàn thành toàn bộ các câu hỏi (kể cả các câu từng bỏ qua) -> Nộp bài
-    submitFinalExam();
+    // 3. Đã hoàn thành toàn bộ các câu hỏi lượt 1 -> Vào vòng làm lại câu sai (nếu bật) hoặc Nộp bài
+    startRetryRoundIfNeededOrSubmit();
   };
 
   const handlePrev = () => {
@@ -1357,6 +1592,15 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
           <div className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg bg-white/5 text-xs font-bold text-slate-200 border border-white/10 font-mono">
             {currentIdx + 1}/{questions.length}
           </div>
+
+          {isRetryRound && (
+            <div className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg bg-white text-slate-900 text-xs font-bold border border-white shadow-sm flex items-center gap-1.5">
+              <RotateCcw className="w-3.5 h-3.5 text-[#d82a7a]" />
+              <span>
+                Làm lại câu sai ({Math.max(1, retryQueueIds.indexOf(currentQ.id) + 1)}/{retryQueueIds.length})
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -1396,9 +1640,27 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         </div>
       )}
 
+      {/* THÔNG BÁO BẮT ĐẦU VÒNG LÀM LẠI CÂU SAI (NỀN TRẮNG GỌN GÀNG) */}
+      {retryRoundBanner && isRetryRound && (
+        <div className="bg-white border-b border-slate-200 px-4 py-2 text-slate-800 text-xs flex items-center justify-between shadow-sm animate-in fade-in duration-200 z-20">
+          <div className="flex items-center gap-2 font-semibold">
+            <RotateCcw className="w-3.5 h-3.5 text-[#d82a7a] shrink-0" />
+            <span>
+              Vòng làm lại câu sai: Bạn có <strong>{retryQueueIds.length} câu</strong> chưa chính xác. Mỗi câu chỉ được làm lại 1 lần duy nhất!
+            </span>
+          </div>
+          <button
+            onClick={() => setRetryRoundBanner(false)}
+            className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer ml-2"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* 2. BODY KHÔNG GIAN BÀI THI CHÍNH (CÓ HIỆU ỨNG CHUYỂN CÂU HỎI TRƯỢT MƯỢT MÀ) */}
       <main
-        key={currentIdx}
+        key={`${isRetryRound ? 'retry' : 'round1'}-${retryRoundStep}-${currentIdx}`}
         className={`flex-1 p-3 sm:p-5 lg:px-8 lg:py-6 flex flex-col justify-start items-center overflow-y-auto relative bg-[#42143d] bg-[radial-gradient(#611f5a_1.2px,transparent_1.2px)] [background-size:18px_18px] pb-24 pt-3 sm:pt-5 ${slideDirection === 'next' ? 'anim-question-enter' : 'anim-question-prev'
           }`}
       >
@@ -2495,11 +2757,15 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               <button
                 onClick={() => {
                   setShowSkippedModal(false);
-                  submitFinalExam();
+                  if (isRetryRound) {
+                    submitFinalExam();
+                  } else {
+                    startRetryRoundIfNeededOrSubmit();
+                  }
                 }}
                 className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 transition-all cursor-pointer backdrop-blur-xs"
               >
-                Nộp bài ngay
+                {isRetryRound || !exam?.retryWrongAnswers ? 'Nộp bài ngay' : 'Tiếp tục'}
               </button>
               <button
                 onClick={() => setShowSkippedModal(false)}

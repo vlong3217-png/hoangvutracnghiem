@@ -29,6 +29,7 @@ import {
   ChevronDown,
   ChevronUp,
   Shuffle,
+  RotateCcw,
   ArrowUp,
   ArrowDown
 } from 'lucide-react';
@@ -61,6 +62,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
   const [duration, setDuration] = useState(initialExam?.duration || initialExam?.durationMinutes || 30);
   const [shuffleQuestions, setShuffleQuestions] = useState(initialExam?.shuffleQuestions ?? false);
   const [shuffleAnswers, setShuffleAnswers] = useState(initialExam?.shuffleAnswers ?? false);
+  const [retryWrongAnswers, setRetryWrongAnswers] = useState(initialExam?.retryWrongAnswers ?? false);
 
   // Danh sách câu hỏi đã được tạo / trích xuất
   const [questions, setQuestions] = useState(initialExam?.questions || []);
@@ -128,6 +130,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
         durationMinutes: Number(duration) || 30,
         shuffleQuestions: Boolean(shuffleQuestions),
         shuffleAnswers: Boolean(shuffleAnswers),
+        retryWrongAnswers: Boolean(retryWrongAnswers),
         totalQuestions: updatedQuestions.length,
         questions: updatedQuestions
       };
@@ -178,6 +181,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
         durationMinutes: Number(duration) || 30,
         shuffleQuestions: Boolean(shuffleQuestions),
         shuffleAnswers: Boolean(shuffleAnswers),
+        retryWrongAnswers: Boolean(retryWrongAnswers),
         totalQuestions: updatedQuestions.length,
         questions: updatedQuestions
       };
@@ -468,6 +472,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
               durationMinutes: Number(duration) || 30,
               shuffleQuestions: Boolean(shuffleQuestions),
               shuffleAnswers: Boolean(shuffleAnswers),
+              retryWrongAnswers: Boolean(retryWrongAnswers),
               totalQuestions: updated.length,
               questions: updated
             };
@@ -685,6 +690,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
         durationMinutes: Number(duration) || 30,
         shuffleQuestions: Boolean(shuffleQuestions),
         shuffleAnswers: Boolean(shuffleAnswers),
+        retryWrongAnswers: Boolean(retryWrongAnswers),
         totalQuestions: updatedQuestions.length,
         questions: updatedQuestions
       };
@@ -714,6 +720,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
       durationMinutes: Number(duration) || 30,
       shuffleQuestions: Boolean(shuffleQuestions),
       shuffleAnswers: Boolean(shuffleAnswers),
+      retryWrongAnswers: Boolean(retryWrongAnswers),
       totalQuestions: questions.length,
       createdAt: initialExam?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -1397,7 +1404,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
               {/* TÙY CHỌN ĐẢO CÂU HỎI VÀ ĐẢO ĐÁP ÁN */}
               <div className="pt-2 border-t border-slate-100 space-y-2.5">
                 <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  Tùy chọn xáo trộn bài thi
+                  Tùy chọn bài thi
                 </div>
 
                 {/* 1. Đảo câu hỏi */}
@@ -1447,6 +1454,32 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                     <div
                       className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
                         shuffleAnswers ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* 3. Làm lại câu sai */}
+                <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">
+                  <div className="pr-2">
+                    <div className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                      <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Làm lại câu sai</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      Học sinh làm hết lượt đầu sẽ tự động làm lại tối đa 1 lần các câu trả lời sai
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRetryWrongAnswers(prev => !prev)}
+                    className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors shrink-0 ${
+                      retryWrongAnswers ? 'bg-[#d82a7a]' : 'bg-slate-200'
+                    }`}
+                  >
+                    <div
+                      className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
+                        retryWrongAnswers ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
                   </button>

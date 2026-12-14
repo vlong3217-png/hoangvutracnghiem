@@ -12,6 +12,17 @@ function parseAssignedClasses(val) {
   }
 }
 
+let schemaEnsured = false;
+async function ensureExamColumns(pool) {
+  if (schemaEnsured) return;
+  try {
+    await pool.query('ALTER TABLE exams ADD COLUMN IF NOT EXISTS retry_wrong_answers BOOLEAN DEFAULT FALSE');
+    schemaEnsured = true;
+  } catch (e) {
+    console.warn('Schema check warning:', e.message);
+  }
+}
+
 export default async function handler(req, res) {
   // Bật CORS cho mọi thiết bị
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -36,17 +47,19 @@ export default async function handler(req, res) {
   const { id } = req.query;
 
   try {
+    await ensureExamColumns(pool);
+
     // 1. TẠO HOẶC SAO CHÉP ĐỀ THI MỚI (POST /api/exams)
     if (req.method === 'POST') {
-      const { id: newExamId, title, description, subject, difficulty, durationMinutes, shuffleQuestions, shuffleAnswers, questions } = req.body;
+      const { id: newExamId, title, description, subject, difficulty, durationMinutes, shuffleQuestions, shuffleAnswers, retryWrongAnswers, questions } = req.body;
       const examId = newExamId || `exam-${Date.now()}`;
       
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
         await client.query(`
-          INSERT INTO exams (id, title, description, subject, difficulty, duration_minutes, shuffle_questions, shuffle_answers)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          INSERT INTO exams (id, title, description, subject, difficulty, duration_minutes, shuffle_questions, shuffle_answers, retry_wrong_answers)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
           ON CONFLICT (id) DO UPDATE SET
             title = EXCLUDED.title,
             description = EXCLUDED.description,
@@ -55,6 +68,7 @@ export default async function handler(req, res) {
             duration_minutes = EXCLUDED.duration_minutes,
             shuffle_questions = EXCLUDED.shuffle_questions,
             shuffle_answers = EXCLUDED.shuffle_answers,
+            retry_wrong_answers = EXCLUDED.retry_wrong_answers,
             updated_at = CURRENT_TIMESTAMP
         `, [
           examId, 
@@ -64,7 +78,8 @@ export default async function handler(req, res) {
           difficulty || 'Đại học', 
           Number(durationMinutes) || 45,
           Boolean(shuffleQuestions),
-          Boolean(shuffleAnswers)
+          Boolean(shuffleAnswers),
+          Boolean(retryWrongAnswers)
         ]);
 
         if (Array.isArray(questions) && questions.length > 0) {
@@ -120,7 +135,7 @@ export default async function handler(req, res) {
 
     // 2. CẬP NHẬT ĐỀ THI & CÂU HỎI (PUT /api/exams?id=...)
     if (req.method === 'PUT' && id) {
-      const { title, description, subject, difficulty, durationMinutes, shuffleQuestions, shuffleAnswers, questions, assigned_classes, assignedClasses } = req.body;
+      const { title, description, subject, difficulty, durationMinutes, shuffleQuestions, shuffleAnswers, retryWrongAnswers, questions, assigned_classes, assignedClasses } = req.body;
       const rawAssigned = assigned_classes !== undefined ? assigned_classes : assignedClasses;
       const jsonAssigned = rawAssigned !== undefined ? (Array.isArray(rawAssigned) ? JSON.stringify(rawAssigned) : String(rawAssigned)) : null;
 
@@ -137,9 +152,10 @@ export default async function handler(req, res) {
               duration_minutes = COALESCE($5, duration_minutes),
               shuffle_questions = COALESCE($6, shuffle_questions),
               shuffle_answers = COALESCE($7, shuffle_answers),
-              assigned_classes = COALESCE($8, assigned_classes),
+              retry_wrong_answers = COALESCE($8, retry_wrong_answers),
+              assigned_classes = COALESCE($9, assigned_classes),
               updated_at = CURRENT_TIMESTAMP
-          WHERE id = $9
+          WHERE id = $10
         `, [
           title, 
           description, 
@@ -148,6 +164,7 @@ export default async function handler(req, res) {
           durationMinutes,
           shuffleQuestions !== undefined ? Boolean(shuffleQuestions) : null,
           shuffleAnswers !== undefined ? Boolean(shuffleAnswers) : null,
+          retryWrongAnswers !== undefined ? Boolean(retryWrongAnswers) : null,
           jsonAssigned,
           id
         ]);
@@ -240,6 +257,7 @@ export default async function handler(req, res) {
           durationMinutes: exam.duration_minutes,
           shuffleQuestions: Boolean(exam.shuffle_questions),
           shuffleAnswers: Boolean(exam.shuffle_answers),
+          retryWrongAnswers: Boolean(exam.retry_wrong_answers),
           assigned_classes: parseAssignedClasses(exam.assigned_classes),
           createdAt: exam.created_at,
           updatedAt: exam.updated_at,
@@ -271,6 +289,7 @@ export default async function handler(req, res) {
         duration: row.duration_minutes,
         shuffleQuestions: Boolean(row.shuffle_questions),
         shuffleAnswers: Boolean(row.shuffle_answers),
+        retryWrongAnswers: Boolean(row.retry_wrong_answers),
         assigned_classes: parseAssignedClasses(row.assigned_classes),
         totalQuestions: parseInt(row.question_count, 10),
         statusBadge: `${row.question_count} Qs`,

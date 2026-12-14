@@ -17,6 +17,7 @@ import {
   X,
   Settings,
   Shuffle,
+  RotateCcw,
   ArrowUp,
   ArrowDown,
   Loader2,
@@ -306,6 +307,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
   const [detailDuration, setDetailDuration] = useState(exam.duration || exam.durationMinutes || 30);
   const [detailShuffleQuestions, setDetailShuffleQuestions] = useState(exam.shuffleQuestions ?? false);
   const [detailShuffleAnswers, setDetailShuffleAnswers] = useState(exam.shuffleAnswers ?? false);
+  const [detailRetryWrongAnswers, setDetailRetryWrongAnswers] = useState(exam.retryWrongAnswers ?? false);
 
   useEffect(() => {
     setTempTitle(exam.title || '');
@@ -314,22 +316,27 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
     setDetailDuration(exam.duration || exam.durationMinutes || 30);
     setDetailShuffleQuestions(exam.shuffleQuestions ?? false);
     setDetailShuffleAnswers(exam.shuffleAnswers ?? false);
+    setDetailRetryWrongAnswers(exam.retryWrongAnswers ?? false);
   }, [exam]);
 
   const handleSaveSettings = async () => {
     setIsProcessingAction('Đang lưu cài đặt bài thi...');
     try {
+      const updated = {
+        ...exam,
+        questions: internalExam?.questions || exam.questions,
+        subject: detailSubject,
+        level: detailLevel,
+        difficulty: detailLevel,
+        duration: Number(detailDuration) || 30,
+        durationMinutes: Number(detailDuration) || 30,
+        shuffleQuestions: detailShuffleQuestions,
+        shuffleAnswers: detailShuffleAnswers,
+        retryWrongAnswers: detailRetryWrongAnswers
+      };
+      setInternalExam(prev => ({ ...prev, ...updated }));
       if (onUpdateExam) {
-        await onUpdateExam({
-          ...exam,
-          subject: detailSubject,
-          level: detailLevel,
-          difficulty: detailLevel,
-          duration: Number(detailDuration) || 30,
-          durationMinutes: Number(detailDuration) || 30,
-          shuffleQuestions: detailShuffleQuestions,
-          shuffleAnswers: detailShuffleAnswers
-        });
+        await onUpdateExam(updated);
       }
     } finally {
       setIsProcessingAction(null);
@@ -628,6 +635,14 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                   <span>•</span>
                   <span className="flex items-center gap-1 font-semibold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded text-[10px]">
                     <Shuffle className="w-2.5 h-2.5" /> Đảo đáp án
+                  </span>
+                </>
+              )}
+              {exam.retryWrongAnswers && (
+                <>
+                  <span>•</span>
+                  <span className="flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[10px]">
+                    <RotateCcw className="w-2.5 h-2.5" /> Làm lại câu sai
                   </span>
                 </>
               )}
@@ -1048,10 +1063,10 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                 />
               </div>
 
-              {/* TÙY CHỌN ĐẢO CÂU HỎI VÀ ĐẢO ĐÁP ÁN */}
+              {/* TÙY CHỌN BÀI THI */}
               <div className="pt-2 border-t border-slate-100 space-y-2.5">
                 <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  Tùy chọn xáo trộn bài thi
+                  Tùy chọn bài thi
                 </div>
 
                 {/* 1. Đảo câu hỏi */}
@@ -1101,6 +1116,32 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                     <div
                       className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
                         detailShuffleAnswers ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* 3. Làm lại câu sai */}
+                <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">
+                  <div className="pr-2">
+                    <div className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                      <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Làm lại câu sai</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      Học sinh làm hết lượt đầu sẽ tự động làm lại tối đa 1 lần các câu trả lời sai
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDetailRetryWrongAnswers(prev => !prev)}
+                    className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors shrink-0 ${
+                      detailRetryWrongAnswers ? 'bg-[#d82a7a]' : 'bg-slate-200'
+                    }`}
+                  >
+                    <div
+                      className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
+                        detailRetryWrongAnswers ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
                   </button>

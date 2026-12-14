@@ -415,6 +415,7 @@ export default function App() {
       durationMinutes: newExam.duration || newExam.durationMinutes || 45,
       shuffleQuestions: newExam.shuffleQuestions ?? false,
       shuffleAnswers: newExam.shuffleAnswers ?? false,
+      retryWrongAnswers: newExam.retryWrongAnswers ?? false,
       questions: newExam.questions || []
     });
   };
@@ -441,6 +442,7 @@ export default function App() {
       durationMinutes: updatedExam.duration || updatedExam.durationMinutes,
       shuffleQuestions: updatedExam.shuffleQuestions ?? false,
       shuffleAnswers: updatedExam.shuffleAnswers ?? false,
+      retryWrongAnswers: updatedExam.retryWrongAnswers ?? false,
       questions: updatedExam.questions
     });
 
