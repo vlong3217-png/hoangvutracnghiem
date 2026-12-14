@@ -170,12 +170,13 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     }
   };
 
-  // STATE DÀNH CHO DẠNG ĐOẠN VĂN (A, B, C, D: ĐÚNG/SAI HOẶC ĐIỀN CHỖ TRỐNG)
-  // activePartId: 'A' | 'B' | 'C' | 'D'
-  const [activePartId, setActivePartId] = useState('A');
+  // STATE DÀNH CHO DẠNG ĐOẠN VĂN (ĐÚNG/SAI HOẶC ĐIỀN CHỖ TRỐNG)
+  // activePartId === null -> hiển thị Danh sách các ý ở ô bên phải; !== null -> hiển thị Chi tiết ý đó
+  const [activePartId, setActivePartId] = useState(null);
   // multiTfAnswers: { [partId]: true | false | string }
   const [multiTfAnswers, setMultiTfAnswers] = useState({});
   const [partInputText, setPartInputText] = useState('');
+  const partTransitionTimerRef = useRef(null);
 
   // STATE DÀNH CHO DẠNG PHÂN LOẠI VÀO CỘT (Categorize)
   const [columnAssignments, setColumnAssignments] = useState({});
@@ -339,6 +340,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   };
 
   useEffect(() => {
+    if (partTransitionTimerRef.current) {
+      clearTimeout(partTransitionTimerRef.current);
+      partTransitionTimerRef.current = null;
+    }
     setShowInstantAnswer(false);
     setAnsweredState(null);
     setPartInputText('');
@@ -349,17 +354,13 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       const existingSub = (selectedAnswers[currentQ.id] && typeof selectedAnswers[currentQ.id] === 'object')
         ? selectedAnswers[currentQ.id]
         : {};
-      const firstUnanswered = parts.find((p, idx) => {
+      const hasUnanswered = parts.some((p, idx) => {
         const pid = p.id || String.fromCharCode(65 + idx);
         return existingSub[pid] === undefined || existingSub[pid] === null || existingSub[pid] === '';
       });
-      if (firstUnanswered) {
-        setActivePartId(firstUnanswered.id);
-        setMultiTfAnswers(existingSub);
-      } else {
-        setActivePartId(parts[0]?.id || 'A');
-        setMultiTfAnswers({});
-      }
+      // Luôn mở ở màn hình Danh sách các ý bên phải (activePartId = null)
+      setActivePartId(null);
+      setMultiTfAnswers(hasUnanswered ? existingSub : {});
     } else if (currentQ.type === 'categorize') {
       const cats = currentQ.categories || [];
       const initialCats = {};
@@ -443,21 +444,61 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     } catch (e) { }
   };
 
+  // Đánh giá kết quả của 1 ý con trong câu Đoạn văn (dùng cho cả danh sách bên phải lẫn màn hình chi tiết ý)
+  const evaluatePartResult = (partObj, userVal) => {
+    if (!partObj) return { isFillBlank: false, answered: false, isCorrect: false };
+    const isFillBlank = partObj.type === 'fill_blank' ||
+      (partObj.correctAnswer !== undefined && partObj.correctAnswer !== '' && partObj.type !== 'true_false');
+    const answered = userVal !== undefined && userVal !== null && userVal !== '';
+
+    if (isFillBlank) {
+      const expected = partObj.correctAnswer || '';
+      const acceptedAnswers = Array.isArray(expected)
+        ? expected.map(s => String(s).trim().toLowerCase())
+        : String(expected).split(/[,|]/).map(s => s.trim().toLowerCase()).filter(Boolean);
+      const isCorrect = answered && acceptedAnswers.some(ans => ans === String(userVal).trim().toLowerCase());
+      const expectedDisplay = Array.isArray(expected) ? expected[0] : expected;
+      return { isFillBlank: true, answered, isCorrect, expectedDisplay };
+    }
+
+    const expectedBool = partObj.isCorrect !== undefined
+      ? Boolean(partObj.isCorrect)
+      : (partObj.correct !== undefined ? Boolean(partObj.correct) : true);
+    const isCorrect = answered && Boolean(userVal) === expectedBool;
+    return { isFillBlank: false, answered, isCorrect, expectedBool };
+  };
+
+  // Quay lại danh sách các ý từ màn hình chi tiết 1 ý
+  const handleBackToPartList = () => {
+    if (partTransitionTimerRef.current) {
+      clearTimeout(partTransitionTimerRef.current);
+      partTransitionTimerRef.current = null;
+    }
+    const allPartsDone = (currentQ.parts || []).every((p, idx) => {
+      const pid = p.id || String.fromCharCode(65 + idx);
+      const ansMap = selectedAnswersRef.current?.[currentQ.id] || multiTfAnswers;
+      return ansMap[pid] !== undefined && ansMap[pid] !== null && ansMap[pid] !== '';
+    });
+    setAnsweredState(null);
+    setPartInputText('');
+    if (allPartsDone) {
+      markQuestionCompleted(currentQ.id);
+      handleNext();
+    } else {
+      setActivePartId(null);
+    }
+  };
+
   // -------------------------------------------------------------
-  // XỬ LÝ DẠNG ĐÚNG/SAI NHIỀU PHẦN A, B, C, D (Hiển thị Đúng/Sai NGAY LẬP TỨC từng phần)
+  // XỬ LÝ DẠNG ĐÚNG/SAI NHIỀU PHẦN (Chấm xanh/đỏ ngay từng ý, xong quay về danh sách hoặc sang câu mới nếu đã làm đủ)
   // -------------------------------------------------------------
   const handleSelectTrueFalsePart = (partId, boolValue) => {
-    if (answeredState) return;
+    if (answeredState || multiTfAnswers[partId] !== undefined) return;
 
     const partObj = (currentQ.parts || []).find(p => p.id === partId);
     if (!partObj) return;
 
-    // Đồng bộ chính xác với QuestionEditor và CreateResourceModal: part.isCorrect (hoặc fallback part.correct)
-    const expectedBool = partObj.isCorrect !== undefined
-      ? Boolean(partObj.isCorrect)
-      : (partObj.correct !== undefined ? Boolean(partObj.correct) : true);
-
-    const isPartCorrect = expectedBool === Boolean(boolValue);
+    const { isCorrect: isPartCorrect } = evaluatePartResult(partObj, boolValue);
 
     const updated = {
       ...multiTfAnswers,
@@ -467,7 +508,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: updated };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: updated }));
 
-    // Nếu tất cả các ý của câu Đúng/Sai đã được trả lời -> Xóa ngay khỏi danh sách bỏ qua
     const allPartsDone = (currentQ.parts || []).every((p, idx) => {
       const pid = p.id || String.fromCharCode(65 + idx);
       return updated[pid] !== undefined && updated[pid] !== null && updated[pid] !== '';
@@ -476,7 +516,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       markQuestionCompleted(currentQ.id);
     }
 
-    // Hiện thông báo Đúng hay Sai NGAY LẬP TỨC tại footer
     setAnsweredState({
       isCorrect: isPartCorrect,
       isPartStep: true,
@@ -499,10 +538,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       recordOutcome(false);
     }
 
-    // Tự động chuyển sau 2 giây
-    setTimeout(() => {
-      handleNextPartOrQuestion(partId);
-    }, 2000);
+    if (partTransitionTimerRef.current) clearTimeout(partTransitionTimerRef.current);
+    partTransitionTimerRef.current = setTimeout(() => {
+      partTransitionTimerRef.current = null;
+      handleNextPartOrQuestion(allPartsDone);
+    }, allPartsDone ? 1800 : 1500);
   };
 
   // -------------------------------------------------------------
@@ -510,16 +550,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   // -------------------------------------------------------------
   const handleSelectFillBlankPart = (partId, textVal) => {
     if (answeredState || !textVal || !textVal.trim()) return;
+    if (multiTfAnswers[partId] !== undefined && multiTfAnswers[partId] !== '') return;
 
     const partObj = (currentQ.parts || []).find(p => p.id === partId);
     if (!partObj) return;
 
-    const expected = partObj.correctAnswer || '';
-    const acceptedAnswers = Array.isArray(expected)
-      ? expected.map(s => String(s).trim().toLowerCase())
-      : String(expected).split(/[,|]/).map(s => s.trim().toLowerCase()).filter(Boolean);
-
-    const isPartCorrect = acceptedAnswers.some(ans => ans === textVal.trim().toLowerCase());
+    const { isCorrect: isPartCorrect, expectedDisplay } = evaluatePartResult(partObj, textVal.trim());
 
     const updated = {
       ...multiTfAnswers,
@@ -541,7 +577,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       isCorrect: isPartCorrect,
       isPartStep: true,
       answeredPartId: partId,
-      correctWord: Array.isArray(expected) ? expected[0] : expected
+      correctWord: expectedDisplay
     });
 
     if (isPartCorrect) {
@@ -560,26 +596,23 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       recordOutcome(false);
     }
 
-    setTimeout(() => {
+    if (partTransitionTimerRef.current) clearTimeout(partTransitionTimerRef.current);
+    partTransitionTimerRef.current = setTimeout(() => {
+      partTransitionTimerRef.current = null;
       setPartInputText('');
-      handleNextPartOrQuestion(partId);
-    }, 2000);
+      handleNextPartOrQuestion(allPartsDone);
+    }, allPartsDone ? 1800 : 1500);
   };
 
-  // Chuyển sang phần tiếp theo hoặc câu tiếp theo khi hết 2 giây ở Đoạn văn
-  const handleNextPartOrQuestion = (currentPart = activePartId) => {
-    const parts = currentQ.parts || [];
-    const currentPartIndex = parts.findIndex(p => p.id === currentPart);
-
-    // Nếu còn phần con tiếp theo trong câu Đoạn văn (A -> B -> C -> D)
-    if (currentPartIndex < parts.length - 1) {
-      setActivePartId(parts[currentPartIndex + 1].id);
-      setPartInputText('');
-      setAnsweredState(null); // Reset footer để làm tiếp phần mới
-    } else {
-      // Đã xong phần cuối cùng (D) -> Đảm bảo xóa khỏi danh sách bỏ qua và chuyển sang câu tiếp theo
+  // Sau khi chấm xong 1 ý: nếu đã làm đủ tất cả các ý -> sang câu hỏi tiếp theo; nếu còn ý chưa làm -> quay về danh sách các ý bên phải
+  const handleNextPartOrQuestion = (allDone = false) => {
+    setPartInputText('');
+    setAnsweredState(null);
+    if (allDone) {
       markQuestionCompleted(currentQ.id);
       handleNext();
+    } else {
+      setActivePartId(null);
     }
   };
 
@@ -1194,9 +1227,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     }
   };
 
-  // Lấy dữ liệu phần đang kích hoạt cho câu hỏi Đúng/Sai nhiều phần
-  const activePartIndex = (currentQ.parts || []).findIndex(p => p.id === activePartId);
-  const activePartObj = (currentQ.parts || [])[activePartIndex !== -1 ? activePartIndex : 0];
+  // Lấy dữ liệu phần đang kích hoạt cho câu hỏi Đoạn văn (activePartId === null -> đang ở màn hình danh sách các ý)
+  const activePartIndex = activePartId !== null
+    ? (currentQ.parts || []).findIndex(p => p.id === activePartId)
+    : -1;
+  const activePartObj = activePartIndex !== -1 ? (currentQ.parts || [])[activePartIndex] : null;
 
   // Kiểm tra xem câu hiện tại đã hoàn thành hay chưa
   const hasAnsweredCurrent = Boolean(
@@ -1330,136 +1365,270 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       >
 
         {/* ============================================================== */}
-        {/* TRƯỜNG HỢP A: DẠNG ĐÚNG/SAI NHIỀU PHẦN (RỘNG RÃI TOÀN MÀN HÌNH, TỐI ƯU CẢ MOBILE & PC) */}
+        {/* TRƯỜNG HỢP A: DẠNG ĐOẠN VĂN (2 Ô TRÁI - PHẢI: TRÁI LÀ CÂU HỎI CHÍNH, PHẢI LÀ DANH SÁCH CÁC Ý / CHI TIẾT Ý) */}
         {/* ============================================================== */}
-        {(currentQ.type === 'true_false_multi' || currentQ.type === 'true_false') && (
-          <div className="w-full max-w-5xl px-2 sm:px-6 flex flex-col justify-between gap-3 sm:gap-5 h-full max-h-[84vh]">
+        {(currentQ.type === 'true_false_multi' || currentQ.type === 'true_false') && (() => {
+          const parts = currentQ.parts || [];
+          const answeredPartsCount = parts.filter((p, idx) => {
+            const pid = p.id || String.fromCharCode(65 + idx);
+            return multiTfAnswers[pid] !== undefined && multiTfAnswers[pid] !== null && multiTfAnswers[pid] !== '';
+          }).length;
 
-            {/* Box 1: ĐỀ BÀI CÂU HỎI CHÍNH Ở TRÊN (TRONG SUỐT MỜ NHẸ) */}
-            <div className="bg-black/35 backdrop-blur-md border border-white/15 rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-center shadow-2xl relative shrink-0">
-              <span className="text-[11px] sm:text-xs text-slate-400 block font-mono mb-1">
-                {currentIdx + 1}/{questions.length}
-              </span>
-              {renderQuestionWithMedia(
-                currentQ,
-                <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed">
-                  {currentQ.question}
-                </h2>
-              )}
-            </div>
+          return (
+            <div className="w-full max-w-7xl px-2 sm:px-4 md:px-6 flex-1 flex flex-col md:flex-row items-stretch gap-4 sm:gap-6 min-h-[62vh] md:h-[calc(100vh-148px)]">
 
-            {/* Pill nhỏ ngăn cách: Phần 1 / Phần 2 / Phần 3 / Phần 4 */}
-            {(() => {
-              const isFillBlankPart = activePartObj?.type === 'fill_blank' || (activePartObj?.correctAnswer !== undefined && activePartObj?.correctAnswer !== '' && activePartObj?.type !== 'true_false');
-              return (
-                <div className="flex justify-center -my-1 sm:-my-2 relative z-10">
-                  <span className="px-4 py-1 sm:px-5 sm:py-1.5 rounded-full bg-[#4a1240]/80 backdrop-blur-xs border border-white/20 text-xs sm:text-sm font-semibold text-slate-100 tracking-wider shadow-md">
-                    Phần {activePartIndex >= 0 ? activePartIndex + 1 : 1} {isFillBlankPart ? '• Điền vào chỗ trống' : '• Đúng / Sai'}
-                  </span>
-                </div>
-              );
-            })()}
+              {/* Ô BÊN TRÁI: CÂU HỎI CHÍNH / ĐOẠN VĂN NGỮ CẢNH */}
+              <div className="w-full md:w-1/2 bg-black/35 backdrop-blur-md border-2 border-white/15 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl flex flex-col justify-center items-center text-center overflow-y-auto relative">
+                <span className="text-[11px] sm:text-xs text-slate-400 block font-mono mb-2">
+                  {currentIdx + 1}/{questions.length}
+                </span>
 
-            {/* Box 2: NỘI DUNG CÂU PHÁT BIỂU CỤ THỂ CỦA PHẦN ĐANG CHỌN */}
-            <div className="bg-black/35 backdrop-blur-md border border-white/15 rounded-2xl sm:rounded-3xl p-5 sm:p-10 text-center shadow-2xl flex items-center justify-center min-h-[100px] sm:min-h-[160px] flex-1">
-              <p className="text-base sm:text-2xl md:text-3xl font-normal text-white leading-relaxed max-w-4xl">
-                {activePartObj?.text}
-              </p>
-            </div>
-
-            {/* Box 3: GIAO DIỆN TRẢ LỜI CHO Ý ĐANG CHỌN (ĐIỀN VÀO CHỖ TRỐNG HOẶC NÚT ĐÚNG / SAI) */}
-            {(() => {
-              const currentPartKey = activePartObj?.id || activePartId;
-              const isFillBlankPart = activePartObj?.type === 'fill_blank' || (activePartObj?.correctAnswer !== undefined && activePartObj?.correctAnswer !== '' && activePartObj?.type !== 'true_false');
-
-              if (isFillBlankPart) {
-                const userSelectedText = multiTfAnswers[currentPartKey] || '';
-                return (
-                  <div className="w-full max-w-2xl mx-auto shrink-0">
-                    <input
-                      type="text"
-                      disabled={Boolean(answeredState)}
-                      value={answeredState ? (userSelectedText || partInputText) : partInputText}
-                      onChange={(e) => setPartInputText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && partInputText.trim() && !answeredState) {
-                          handleSelectFillBlankPart(currentPartKey, partInputText);
-                        }
-                      }}
-                      placeholder="Nhập câu trả lời điền vào chỗ trống..."
-                      className={`w-full h-16 sm:h-20 px-6 rounded-2xl bg-black/40 border-2 text-white text-lg sm:text-2xl font-bold focus:outline-none shadow-inner placeholder-white/40 transition-all ${
-                        answeredState
-                          ? answeredState.isCorrect
-                            ? 'border-[#1cb059] bg-[#1cb059]/20'
-                            : 'border-[#e53e3e] bg-[#e53e3e]/20'
-                          : 'border-white/20 focus:border-pink-500'
-                      }`}
-                      autoFocus
+                {currentQ.image && (
+                  <div className="mb-4 flex justify-center w-full">
+                    <img
+                      src={currentQ.image}
+                      alt="Question visual"
+                      className="max-h-48 sm:max-h-64 max-w-full rounded-xl border border-white/20 shadow-lg object-contain bg-black/40"
                     />
                   </div>
-                );
-              }
+                )}
 
-              const userSelectedVal = multiTfAnswers[currentPartKey]; // true | false | undefined
-              const expectedVal = activePartObj?.isCorrect !== undefined
-                ? Boolean(activePartObj.isCorrect)
-                : (activePartObj?.correct !== undefined ? Boolean(activePartObj.correct) : true);
+                {currentQ.video && (
+                  <div className="mb-4 flex justify-center w-full">
+                    <div className="max-w-md w-full aspect-video rounded-xl overflow-hidden border border-white/20 shadow-lg bg-black">
+                      {currentQ.video.includes('youtube.com') || currentQ.video.includes('youtu.be') ? (
+                        <iframe
+                          src={currentQ.video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
+                          title="Video minh họa"
+                          className="w-full h-full"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <video src={currentQ.video} controls className="w-full h-full object-contain" />
+                      )}
+                    </div>
+                  </div>
+                )}
 
-              // Xử lý màu sắc khi đã có kết quả answeredState (giống hệt dạng trắc nghiệm 4 đáp án):
-              let trueBtnBg = 'bg-[#9cb800] hover:bg-[#8ca500] border-transparent';
-              let falseBtnBg = 'bg-[#9b51e0] hover:bg-[#8c40d1] border-transparent';
-              let trueExtra = '';
-              let falseExtra = '';
+                <h2 className="text-base sm:text-xl md:text-2xl font-normal text-white leading-relaxed whitespace-pre-wrap">
+                  {currentQ.question}
+                </h2>
+              </div>
 
-              if (answeredState) {
-                // 1. Nút ĐÚNG
-                if (userSelectedVal === true) {
-                  trueBtnBg = expectedVal === true ? 'bg-[#1cb059] border-transparent' : 'bg-[#e53e3e] border-transparent';
-                  trueExtra = 'shadow-2xl scale-[1.01] sm:scale-[1.02] z-10';
-                } else if (expectedVal === true) {
-                  trueBtnBg = 'bg-[#1cb059] border-transparent';
-                  trueExtra = 'shadow-2xl scale-[1.01] sm:scale-[1.02] z-10';
-                } else {
-                  trueExtra = 'opacity-35 scale-[0.98] border-transparent';
-                }
+              {/* Ô BÊN PHẢI: DANH SÁCH CÁC Ý HOẶC MÀN HÌNH CHI TIẾT CỦA Ý ĐƯỢC BẤM */}
+              <div className="w-full md:w-1/2 bg-black/35 backdrop-blur-md border-2 border-white/15 rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-2xl flex flex-col overflow-y-auto relative">
+                {!activePartObj ? (
+                  /* TRẠNG THÁI 1: DANH SÁCH CÁC Ý */
+                  <div className="flex flex-col h-full justify-between gap-3">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-2.5 shrink-0">
+                      <span className="text-xs sm:text-sm font-bold text-slate-200">
+                        Danh sách các ý
+                      </span>
+                      <span className="text-[11px] sm:text-xs font-mono text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/15">
+                        {answeredPartsCount}/{parts.length}
+                      </span>
+                    </div>
 
-                // 2. Nút SAI
-                if (userSelectedVal === false) {
-                  falseBtnBg = expectedVal === false ? 'bg-[#1cb059] border-transparent' : 'bg-[#e53e3e] border-transparent';
-                  falseExtra = 'shadow-2xl scale-[1.01] sm:scale-[1.02] z-10';
-                } else if (expectedVal === false) {
-                  falseBtnBg = 'bg-[#1cb059] border-transparent';
-                  falseExtra = 'shadow-2xl scale-[1.01] sm:scale-[1.02] z-10';
-                } else {
-                  falseExtra = 'opacity-35 scale-[0.98] border-transparent';
-                }
-              }
+                    <div className="flex-1 flex flex-col justify-center gap-2.5 sm:gap-3.5 py-1">
+                      {parts.map((part, pIdx) => {
+                        const partKey = part.id || String.fromCharCode(65 + pIdx);
+                        const userVal = multiTfAnswers[partKey];
+                        const evalRes = evaluatePartResult(part, userVal);
 
-              return (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 shrink-0">
-                  <button
-                    disabled={Boolean(answeredState)}
-                    onClick={() => handleSelectTrueFalsePart(currentPartKey, true)}
-                    className={`h-16 sm:h-24 md:h-28 rounded-2xl sm:rounded-3xl text-white font-black text-xl sm:text-3xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 sm:gap-3 cursor-pointer ${trueBtnBg} ${trueExtra}`}
-                  >
-                    <span>ĐÚNG</span>
-                    {userSelectedVal === true && <Check className="w-6 h-6 sm:w-8 sm:h-8 stroke-[3]" />}
-                  </button>
+                        let itemStyle = 'bg-white/5 hover:bg-white/12 border-white/25 hover:border-white/50 text-white';
+                        if (evalRes.answered) {
+                          itemStyle = evalRes.isCorrect
+                            ? 'bg-[#1cb059]/25 hover:bg-[#1cb059]/35 border-[#1cb059] text-white shadow-lg shadow-emerald-950/30'
+                            : 'bg-[#e53e3e]/25 hover:bg-[#e53e3e]/35 border-[#e53e3e] text-white shadow-lg shadow-rose-950/30';
+                        }
 
-                  <button
-                    disabled={Boolean(answeredState)}
-                    onClick={() => handleSelectTrueFalsePart(currentPartKey, false)}
-                    className={`h-16 sm:h-24 md:h-28 rounded-2xl sm:rounded-3xl text-white font-black text-xl sm:text-3xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 sm:gap-3 cursor-pointer ${falseBtnBg} ${falseExtra}`}
-                  >
-                    <span>SAI</span>
-                    {userSelectedVal === false && <Check className="w-6 h-6 sm:w-8 sm:h-8 stroke-[3]" />}
-                  </button>
-                </div>
-              );
-            })()}
+                        return (
+                          <button
+                            key={partKey}
+                            type="button"
+                            onClick={() => {
+                              setActivePartId(partKey);
+                              setPartInputText(typeof userVal === 'string' ? userVal : '');
+                            }}
+                            className={`w-full rounded-xl sm:rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-3 group ${itemStyle}`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <span className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 border ${
+                                evalRes.answered
+                                  ? evalRes.isCorrect
+                                    ? 'bg-[#1cb059] border-emerald-300 text-white'
+                                    : 'bg-[#e53e3e] border-rose-300 text-white'
+                                  : 'bg-white/10 border-white/20 text-slate-200 group-hover:bg-white/20'
+                              }`}>
+                                {pIdx + 1}
+                              </span>
+                              <span className="text-sm sm:text-base font-normal leading-snug line-clamp-2 break-words flex-1">
+                                {part.text}
+                              </span>
+                            </div>
 
-          </div>
-        )}
+                            {evalRes.answered ? (
+                              <span className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 ${
+                                evalRes.isCorrect ? 'bg-[#1cb059] text-white' : 'bg-[#e53e3e] text-white'
+                              }`}>
+                                {evalRes.isCorrect ? (
+                                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                                ) : (
+                                  <X className="w-3.5 h-3.5 stroke-[3]" />
+                                )}
+                                <span className="max-w-[90px] truncate">
+                                  {evalRes.isFillBlank ? String(userVal) : (userVal === true ? 'Đúng' : 'Sai')}
+                                </span>
+                              </span>
+                            ) : (
+                              <ArrowRight className="w-4 h-4 text-white/40 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  /* TRẠNG THÁI 2: MÀN HÌNH CHI TIẾT CỦA Ý ĐƯỢC BẤM */
+                  (() => {
+                    const currentPartKey = activePartObj.id || activePartId;
+                    const userVal = multiTfAnswers[currentPartKey];
+                    const evalRes = evaluatePartResult(activePartObj, userVal);
+                    const showEvaluated = Boolean(answeredState || evalRes.answered);
+
+                    return (
+                      <div className="flex flex-col h-full justify-between gap-4 animate-in fade-in duration-150">
+                        {/* Thanh trên: Nút quay lại danh sách các ý */}
+                        <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
+                          <button
+                            type="button"
+                            onClick={handleBackToPartList}
+                            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                            <span>Quay lại danh sách các ý</span>
+                          </button>
+
+                          <span className="text-xs font-mono text-slate-300 bg-white/10 px-2.5 py-1 rounded-lg border border-white/15">
+                            Ý {activePartIndex + 1}/{parts.length}
+                          </span>
+                        </div>
+
+                        {/* Giữa: Nội dung đầy đủ của ý đang chọn */}
+                        <div className="flex-1 flex items-center justify-center py-4 px-2 text-center overflow-y-auto">
+                          <p className="text-base sm:text-xl md:text-2xl font-normal text-white leading-relaxed whitespace-pre-wrap break-words">
+                            {activePartObj.text}
+                          </p>
+                        </div>
+
+                        {/* Dưới: Các nút Đúng/Sai hoặc Ô nhập điền vào chỗ trống */}
+                        <div className="shrink-0 pt-2">
+                          {evalRes.isFillBlank ? (
+                            <div className="w-full space-y-2.5">
+                              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                <input
+                                  type="text"
+                                  disabled={showEvaluated}
+                                  value={showEvaluated ? String(userVal ?? partInputText) : partInputText}
+                                  onChange={(e) => setPartInputText(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && partInputText.trim() && !showEvaluated) {
+                                      handleSelectFillBlankPart(currentPartKey, partInputText);
+                                    }
+                                  }}
+                                  placeholder="Nhập câu trả lời điền vào chỗ trống..."
+                                  className={`flex-1 h-14 sm:h-16 px-5 rounded-2xl bg-black/40 border-2 text-white text-base sm:text-xl font-bold focus:outline-none shadow-inner placeholder-white/40 transition-all ${
+                                    showEvaluated
+                                      ? evalRes.isCorrect
+                                        ? 'border-[#1cb059] bg-[#1cb059]/25'
+                                        : 'border-[#e53e3e] bg-[#e53e3e]/25'
+                                      : 'border-white/25 focus:border-pink-500'
+                                  }`}
+                                  autoFocus={!showEvaluated}
+                                />
+                                {!showEvaluated && (
+                                  <button
+                                    type="button"
+                                    disabled={!partInputText.trim()}
+                                    onClick={() => handleSelectFillBlankPart(currentPartKey, partInputText)}
+                                    className="h-14 sm:h-16 px-5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 disabled:opacity-30 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+                                  >
+                                    <Send className="w-4 h-4" />
+                                    <span>Xác nhận</span>
+                                  </button>
+                                )}
+                              </div>
+
+                              {showEvaluated && !evalRes.isCorrect && evalRes.expectedDisplay && (
+                                <div className="text-xs sm:text-sm text-emerald-300 font-semibold text-center bg-emerald-950/50 border border-emerald-500/30 rounded-xl py-2 px-3">
+                                  Đáp án đúng: <span className="font-bold text-white">{evalRes.expectedDisplay}</span>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            (() => {
+                              let trueBtnBg = 'bg-[#9cb800] hover:bg-[#8ca500] border-transparent';
+                              let falseBtnBg = 'bg-[#9b51e0] hover:bg-[#8c40d1] border-transparent';
+                              let trueExtra = '';
+                              let falseExtra = '';
+
+                              if (showEvaluated) {
+                                if (userVal === true) {
+                                  trueBtnBg = evalRes.expectedBool === true ? 'bg-[#1cb059] border-transparent' : 'bg-[#e53e3e] border-transparent';
+                                  trueExtra = 'shadow-2xl scale-[1.01] z-10';
+                                } else if (evalRes.expectedBool === true) {
+                                  trueBtnBg = 'bg-[#1cb059] border-transparent';
+                                  trueExtra = 'shadow-2xl scale-[1.01] z-10';
+                                } else {
+                                  trueExtra = 'opacity-35 scale-[0.98] border-transparent';
+                                }
+
+                                if (userVal === false) {
+                                  falseBtnBg = evalRes.expectedBool === false ? 'bg-[#1cb059] border-transparent' : 'bg-[#e53e3e] border-transparent';
+                                  falseExtra = 'shadow-2xl scale-[1.01] z-10';
+                                } else if (evalRes.expectedBool === false) {
+                                  falseBtnBg = 'bg-[#1cb059] border-transparent';
+                                  falseExtra = 'shadow-2xl scale-[1.01] z-10';
+                                } else {
+                                  falseExtra = 'opacity-35 scale-[0.98] border-transparent';
+                                }
+                              }
+
+                              return (
+                                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                                  <button
+                                    type="button"
+                                    disabled={showEvaluated}
+                                    onClick={() => handleSelectTrueFalsePart(currentPartKey, true)}
+                                    className={`h-14 sm:h-20 rounded-2xl text-white font-black text-lg sm:text-2xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${trueBtnBg} ${trueExtra}`}
+                                  >
+                                    <span>ĐÚNG</span>
+                                    {userVal === true && <Check className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3]" />}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    disabled={showEvaluated}
+                                    onClick={() => handleSelectTrueFalsePart(currentPartKey, false)}
+                                    className={`h-14 sm:h-20 rounded-2xl text-white font-black text-lg sm:text-2xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${falseBtnBg} ${falseExtra}`}
+                                  >
+                                    <span>SAI</span>
+                                    {userVal === false && <Check className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3]" />}
+                                  </button>
+                                </div>
+                              );
+                            })()
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()
+                )}
+              </div>
+
+            </div>
+          );
+        })()}
 
         {/* ============================================================== */}
         {/* TRƯỜNG HỢP B: DẠNG PHÂN LOẠI VÀO CỘT (Categorize - TỐI ƯU TOÀN DIỆN CHO DI ĐỘNG & MÁY TÍNH) */}
@@ -2193,9 +2362,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               </button>
             ) : (currentQ.type === 'true_false_multi' || currentQ.type === 'true_false') ? (
               (() => {
-                const currentPartKey = activePartObj?.id || activePartId;
-                const isFillBlankPart = activePartObj?.type === 'fill_blank' || (activePartObj?.correctAnswer !== undefined && activePartObj?.correctAnswer !== '' && activePartObj?.type !== 'true_false');
-                if (isFillBlankPart) {
+                if (!activePartObj) return null;
+                const currentPartKey = activePartObj.id || activePartId;
+                const evalRes = evaluatePartResult(activePartObj, multiTfAnswers[currentPartKey]);
+                if (evalRes.isFillBlank && !evalRes.answered) {
                   return (
                     <button
                       onClick={() => handleSelectFillBlankPart(currentPartKey, partInputText)}
