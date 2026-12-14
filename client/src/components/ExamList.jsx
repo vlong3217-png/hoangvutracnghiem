@@ -191,10 +191,7 @@ export default function ExamList({ exams, currentUser, onSelectExam, onOpenTeach
             <div className="relative mb-4 flex items-center justify-center">
               <div className="w-14 h-14 rounded-full border-4 border-pink-100 border-t-[#d82a7a] animate-spin"></div>
             </div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-800 mb-1">Đang tải...</h2>
-            <p className="text-xs text-slate-500 max-w-sm">
-              Đang kết nối và đồng bộ dữ liệu đề thi từ CSDL đám mây. Vui lòng chờ trong giây lát!
-            </p>
+            <h2 className="text-base sm:text-lg font-bold text-slate-800">Đang tải...</h2>
           </div>
         ) : displayedExams.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center animate-in fade-in duration-200">

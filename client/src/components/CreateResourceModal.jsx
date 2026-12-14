@@ -1095,7 +1095,6 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                     <div className="flex flex-col items-center">
                       <Loader2 className="w-10 h-10 text-[#d82a7a] animate-spin mb-3" />
                       <p className="text-xs font-bold text-slate-800">{importStatus}</p>
-                      <p className="text-[11px] text-slate-400 mt-1">Quá trình này có thể mất vài giây tùy vào độ dài của tệp.</p>
                     </div>
                   ) : (
                     <>

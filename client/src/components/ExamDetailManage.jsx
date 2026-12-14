@@ -399,10 +399,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
       <div className="flex-1 bg-white min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-8 select-none">
         <div className="flex flex-col items-center gap-3.5 p-8 rounded-2xl border border-slate-100 bg-slate-50/50 shadow-2xs max-w-sm text-center">
           <div className="w-10 h-10 rounded-full border-4 border-pink-100 border-t-[#d82a7a] animate-spin"></div>
-          <div>
-            <h4 className="text-sm font-bold text-slate-800">Đang tải câu hỏi...</h4>
-            <p className="text-xs text-slate-400 mt-1">Đang đồng bộ dữ liệu đề thi từ CSDL đám mây</p>
-          </div>
+          <h4 className="text-sm font-bold text-slate-800">Đang tải câu hỏi...</h4>
         </div>
       </div>
     );

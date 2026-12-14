@@ -370,7 +370,6 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
               <div className="py-20 flex flex-col items-center justify-center text-center animate-in fade-in duration-300">
                 <div className="w-12 h-12 rounded-full border-4 border-pink-100 border-t-[#d82a7a] animate-spin mb-3"></div>
                 <div className="text-sm font-bold text-slate-800">Đang tải...</div>
-                <div className="text-xs text-slate-400 mt-1">Đang đồng bộ dữ liệu hoạt động từ CSDL đám mây</div>
               </div>
             ) : filteredExams.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs">

@@ -25,6 +25,7 @@ import {
 import { gradeEssayWithGemini, getGeminiApiKey, setGeminiApiKey } from '../services/geminiService';
 import { getExamProgress, saveExamProgress, clearExamProgress } from '../services/examProgress';
 import { resolveQuestionVerticalLayout } from '../utils/questionLayout';
+import { normalizeSentences } from '../utils/dragDrop';
 
 // Màu sắc các cột phân loại (đồng bộ hoàn toàn giữa giao diện admin và bài làm sinh viên)
 const CATEGORY_STYLES = [
@@ -192,7 +193,13 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       return copy;
     };
 
-    let list = exam.questions && Array.isArray(exam.questions) ? [...exam.questions] : [];
+    let list = exam.questions && Array.isArray(exam.questions)
+      ? exam.questions.map(q => (
+          Array.isArray(q?.sentences)
+            ? { ...q, sentences: normalizeSentences(q.sentences) }
+            : q
+        ))
+      : [];
 
     // 1. Nếu đề thi bật "Đảo câu hỏi" (shuffleQuestions)
     if (exam.shuffleQuestions && list.length > 1) {
@@ -263,11 +270,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         // D. Kéo thả khớp câu / Ghép nối (drag_drop): đảo cả thứ tự các dòng vế câu & các thẻ từ khóa kéo thả
         if (q.type === 'drag_drop' || Array.isArray(q.sentences) || Array.isArray(q.draggableItems)) {
           if (Array.isArray(q.sentences) && q.sentences.length > 1) {
-            const normalizedSentences = q.sentences.map((s, idx) => ({
-              ...s,
-              id: s.id ?? (idx + 1)
-            }));
-            nextQ.sentences = shuffleArray(normalizedSentences);
+            nextQ.sentences = shuffleArray(normalizeSentences(q.sentences));
           }
 
           const rawDraggable = Array.isArray(q.draggableItems) && q.draggableItems.length > 0

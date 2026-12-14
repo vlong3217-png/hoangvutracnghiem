@@ -10,6 +10,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { evaluateUserAnswers } from '../services/examEvaluation';
+import { normalizeSentences } from '../utils/dragDrop';
 
 export default function ExamResult({ exam, result, onRetry, onGoHome }) {
   // Lấy dữ liệu đề thi và câu hỏi từ exam hoặc result
@@ -352,7 +353,7 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                               </div>
                             ) : q.type === 'drag_drop' && q.sentences ? (
                               <div className="space-y-1.5 pl-1">
-                                {q.sentences.map((sent, sIdx) => {
+                                {normalizeSentences(q.sentences).map((sent, sIdx) => {
                                   const userWord = (q.userAns || {})[sent.id] || '';
                                   const correctWord = sent.correctWord || sent.correctItemId || sent.correctAnswer || '';
                                   const isMatch = String(userWord).trim().toLowerCase() === String(correctWord).trim().toLowerCase();

@@ -3,6 +3,8 @@
  * Hỗ trợ 7 dạng câu hỏi: single, multiple, true_false_multi, short_answer/fill_blank, drag_drop, categorize, essay
  */
 
+import { normalizeSentences } from '../utils/dragDrop';
+
 export function evaluateUserAnswers(questions = [], selectedAnswers = {}) {
   const safeQuestions = Array.isArray(questions) ? questions : [];
   let correctCount = 0;
@@ -62,10 +64,7 @@ export function evaluateUserAnswers(questions = [], selectedAnswers = {}) {
       }
     } else if (q.type === 'drag_drop') {
       const userSlots = typeof userAns === 'object' && userAns !== null ? userAns : {};
-      const sentences = (q.sentences || []).map((s, idx) => ({
-        ...s,
-        id: s.id ?? (idx + 1)
-      }));
+      const sentences = normalizeSentences(q.sentences || []);
       isCorrect = sentences.length > 0 && sentences.every(s => {
         const userChoice = String(userSlots[s.id] || '').trim().toLowerCase();
         const correctChoice = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim().toLowerCase();

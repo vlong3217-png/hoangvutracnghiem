@@ -32,6 +32,7 @@ import {
   shouldUseVerticalLayout,
   resolveQuestionVerticalLayout
 } from '../utils/questionLayout';
+import { normalizeSentences } from '../utils/dragDrop';
 
 // Màu sắc các cột phân loại (đồng bộ hoàn toàn với giao diện bài làm sinh viên: Xanh dương, Xanh màu lá...)
 export const CATEGORY_STYLES = [
@@ -365,7 +366,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
 
   // Trạng thái cho dạng Kéo thả khớp câu / Ghép nối (drag_drop)
   const initialSentences = question.sentences && question.sentences.length > 0
-    ? question.sentences
+    ? normalizeSentences(question.sentences)
     : [
       { id: 1, prefix: 'Khái niệm 1 là ', correctWord: 'A', suffix: '' },
       { id: 2, prefix: 'Khái niệm 2 là ', correctWord: 'B', suffix: '' }
@@ -404,9 +405,10 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
   });
 
   const handleAddSentence = () => {
-    const nextId = sentences.length + 1;
-    const defaultWord = `Từ khóa ${nextId}`;
-    const newSent = { id: nextId, prefix: `Mệnh đề ${nextId} là `, correctWord: defaultWord, suffix: '' };
+    const nextNum = sentences.length + 1;
+    const uniqueId = `s-${Date.now()}-${nextNum}`;
+    const defaultWord = `Từ khóa ${nextNum}`;
+    const newSent = { id: uniqueId, prefix: `Mệnh đề ${nextNum} là `, correctWord: defaultWord, suffix: '' };
     setSentences([...sentences, newSent]);
   };
 
@@ -750,7 +752,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
         updatedQuestion.items = allItems;
         updatedQuestion.distractors = validDistractors.map(d => d.text.trim());
       } else if (questionType === 'drag_drop') {
-        updatedQuestion.sentences = sentences;
+        updatedQuestion.sentences = normalizeSentences(sentences);
         const validCorrectWords = sentences
           .map(s => String(s.correctWord || '').trim())
           .filter(Boolean);
