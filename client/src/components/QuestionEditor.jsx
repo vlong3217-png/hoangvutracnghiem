@@ -1551,7 +1551,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
 
         {/* DẠNG 4: ĐIỀN TỪ / TRẢ LỜI NGẮN (short_answer) */}
         {questionType === 'short_answer' && (
-          <div className="bg-[#2d0e2b] border-2 border-[#64245f] rounded-2xl p-6 mb-6 text-white space-y-4 max-w-2xl mx-auto w-full">
+          <div className="bg-[#2d0e2b] border-2 border-[#64245f] rounded-2xl p-6 mb-6 text-white space-y-4 w-full">
             <div className="text-xs font-bold text-indigo-300 uppercase tracking-wider">
               Đáp án chuẩn hoặc từ khóa hệ thống sẽ so khớp:
             </div>
@@ -1567,7 +1567,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
 
         {/* DẠNG 5: TỰ LUẬN CHẤM ĐIỂM AI (essay) */}
         {questionType === 'essay' && (
-          <div className="bg-[#2d0e2b] border-2 border-[#64245f] rounded-2xl p-6 mb-6 text-white space-y-4 max-w-3xl mx-auto w-full">
+          <div className="bg-[#2d0e2b] border-2 border-[#64245f] rounded-2xl p-6 mb-6 text-white space-y-4 w-full">
             <div>
               <div className="text-xs font-bold text-pink-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-pink-400" />

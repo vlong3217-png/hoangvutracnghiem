@@ -1414,7 +1414,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
           }).length;
 
           return (
-            <div className="w-full max-w-7xl px-2 sm:px-4 md:px-6 flex-1 flex flex-col md:flex-row items-stretch gap-4 sm:gap-6 min-h-[62vh] md:h-[calc(100vh-148px)]">
+            <div className="w-full max-w-full px-2 sm:px-4 md:px-6 flex-1 flex flex-col md:flex-row items-stretch gap-4 sm:gap-6 min-h-[62vh] md:h-[calc(100vh-148px)]">
 
               {/* Ô BÊN TRÁI: CÂU HỎI CHÍNH / ĐOẠN VĂN NGỮ CẢNH */}
               <div className="w-full md:w-1/2 bg-black/35 backdrop-blur-md border-2 border-white/15 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl flex flex-col justify-center items-center text-center overflow-y-auto relative">
@@ -1673,7 +1673,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         {/* TRƯỜNG HỢP B: DẠNG PHÂN LOẠI VÀO CỘT (Categorize - TỐI ƯU TOÀN DIỆN CHO DI ĐỘNG & MÁY TÍNH) */}
         {/* ============================================================== */}
         {currentQ.type === 'categorize' && (
-          <div className="w-full max-w-5xl px-2 sm:px-6 flex flex-col gap-4">
+          <div className="w-full max-w-full px-2 sm:px-4 md:px-6 flex flex-col gap-4">
             {/* Box đề bài */}
             <div className="bg-black/60 border border-white/15 rounded-2xl p-4 sm:p-5 text-center shadow-lg relative">
               <span className="text-xs text-slate-400 block font-mono mb-1">
@@ -1695,7 +1695,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
             </div>
 
             {/* Các nhóm phân loại (Columns) */}
-            <div className={`grid grid-cols-1 ${currentQ.categories?.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2.5 sm:gap-4`}>
+            <div className={`grid grid-cols-1 ${(currentQ.categories?.length || 0) >= 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : (currentQ.categories?.length || 0) === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2.5 sm:gap-4`}>
               {(currentQ.categories || []).map((cat, cIdx) => {
                 const assigned = columnAssignments[cat.id] || [];
                 const catStyle = CATEGORY_STYLES[cIdx % CATEGORY_STYLES.length];
@@ -1793,7 +1793,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                     <Check className="w-4 h-4" /> Đã xếp xong tất cả các mục!
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     {unassignedItems.map(item => {
                       const isSelected = selectedCategorizeItem?.id === item.id;
                       return (
@@ -1830,8 +1830,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         {/* TRƯỜNG HỢP C: DẠNG KÉO THẢ KHỚP CÂU (Drag & Drop Blank - TỐI ƯU TOÀN DIỆN CHO DI ĐỘNG & MÁY TÍNH) */}
         {/* ============================================================== */}
         {currentQ.type === 'drag_drop' && (
-          <div className="w-full max-w-4xl px-2 sm:px-6 flex flex-col gap-5 sm:gap-6">
-            <div className="bg-[#240520] border-2 border-white/15 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-2xl space-y-5">
+          <div className="w-full max-w-full px-2 sm:px-4 md:px-6 flex flex-col gap-4 sm:gap-5">
+            <div className="w-full bg-[#240520] border-2 border-white/15 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-2xl space-y-5">
               <div className="text-center">
                 <span className="text-xs text-slate-400 block font-mono mb-1.5">
                   {currentIdx + 1}/{questions.length}
@@ -1950,7 +1950,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
             </div>
 
             {/* Danh sách các từ khóa có thể kéo / chạm */}
-            <div className="p-3 sm:p-4 bg-black/40 border border-white/15 rounded-2xl sm:rounded-3xl flex flex-col items-center gap-2">
+            <div className="w-full p-3 sm:p-5 bg-black/40 border border-white/15 rounded-2xl sm:rounded-3xl flex flex-col items-center gap-2.5">
               <span className="text-[11px] sm:text-xs text-slate-400 font-semibold">
                 Các từ khóa lựa chọn ({availableDropItems.length}):
               </span>
@@ -2148,7 +2148,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         {/* TRƯỜNG HỢP E: DẠNG ĐIỀN VÀO CHỖ TRỐNG (KIỂU ĐỤC LỖ & GÕ TỰ DO) */}
         {/* ============================================================== */}
         {(currentQ.type === 'short_answer' || currentQ.type === 'fill_blank') && (
-          <div className="w-full max-w-5xl px-2 sm:px-6 flex flex-col items-center">
+          <div className="w-full max-w-full px-2 sm:px-4 md:px-6 flex flex-col items-center">
             {/* Box Đề bài đục lỗ hoặc câu hỏi */}
             <div className="w-full bg-black/35 backdrop-blur-md border border-white/15 rounded-2xl sm:rounded-3xl p-4 sm:p-10 text-center shadow-2xl mb-4 sm:mb-8 relative">
               <span className="text-[11px] sm:text-xs text-slate-400 block font-mono mb-2">
@@ -2157,7 +2157,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               {renderQuestionWithMedia(
                 currentQ,
                 currentQ.blanks && currentQ.template ? (
-                  <div className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-loose max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                  <div className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-loose w-full flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
                     {currentQ.template.split(/(\[\.\.\.\])/g).map((part, pIdx) => {
                       if (part === '[...]') {
                         // Tìm vị trí blank thứ mấy
@@ -2194,10 +2194,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 ) : (
                   /* Dạng gõ câu trả lời ngắn tự do */
                   <>
-                    <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white mb-4 sm:mb-6 max-w-4xl mx-auto leading-relaxed">
+                    <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white mb-4 sm:mb-6 max-w-6xl mx-auto leading-relaxed">
                       {currentQ.question}
                     </h2>
-                    <form onSubmit={handleShortAnswerSubmit} className="w-full max-w-2xl mx-auto">
+                    <form onSubmit={handleShortAnswerSubmit} className="w-full">
                       <input
                         type="text"
                         autoFocus
@@ -2220,7 +2220,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         {/* TRƯỜNG HỢP F: DẠNG TỰ LUẬN - CHẤM ĐIỂM BẰNG AI GEMINI */}
         {/* ============================================================== */}
         {currentQ.type === 'essay' && (
-          <div className="w-full max-w-5xl px-2 sm:px-6 flex flex-col items-center">
+          <div className="w-full max-w-full px-2 sm:px-4 md:px-6 flex flex-col items-center">
             {/* Box Đề bài tự luận - Thêm padding và margin an toàn */}
             <div className="w-full bg-black/35 backdrop-blur-md border border-white/15 rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-center shadow-2xl mb-4 sm:mb-6 relative mt-1">
               <span className="text-[11px] sm:text-xs text-slate-400 block font-mono mb-2">
@@ -2228,7 +2228,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               </span>
               {renderQuestionWithMedia(
                 currentQ,
-                <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed max-w-4xl mx-auto">
+                <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed max-w-6xl mx-auto">
                   {currentQ.question}
                 </h2>
               )}
