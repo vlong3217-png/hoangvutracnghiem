@@ -27,10 +27,15 @@ export function evaluateUserAnswers(questions = [], selectedAnswers = {}) {
       isCorrect = correctList.length > 0 && JSON.stringify(correctList) === JSON.stringify(userList);
     } else if (q.type === 'true_false_multi' || q.type === 'true_false') {
       const subAns = typeof userAns === 'object' && userAns !== null ? userAns : {};
-      const parts = (q.parts || []).map((p, idx) => ({
-        ...p,
-        id: p.id || String.fromCharCode(65 + idx)
-      }));
+      const seenPartIds = new Set();
+      const parts = (q.parts || []).map((p, idx) => {
+        let id = p?.id;
+        if (id === undefined || id === null || id === '' || seenPartIds.has(String(id))) {
+          id = String.fromCharCode(65 + idx);
+        }
+        seenPartIds.add(String(id));
+        return { ...p, id };
+      });
       const correctParts = parts.filter(p => {
         const isFill = p.type === 'fill_blank' || (p.correctAnswer !== undefined && p.correctAnswer !== '' && p.type !== 'true_false');
         if (isFill) {

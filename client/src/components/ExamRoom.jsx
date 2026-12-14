@@ -67,6 +67,26 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     return Boolean(saved && (saved.currentIdx > 0 || Object.keys(saved.selectedAnswers || {}).length > 0));
   });
 
+  // STATE DANH SÁCH CÁC CÂU HỎI ĐÃ BỎ QUA ĐỂ LÀM LẠI
+  const [skippedQuestionIds, setSkippedQuestionIds] = useState(() =>
+    Array.isArray(saved?.skippedQuestionIds) ? saved.skippedQuestionIds : []
+  );
+  const skippedIdsRef = useRef(skippedQuestionIds);
+  const [showSkippedModal, setShowSkippedModal] = useState(false);
+
+  useEffect(() => {
+    skippedIdsRef.current = skippedQuestionIds;
+  }, [skippedQuestionIds]);
+
+  const markQuestionCompleted = (qId) => {
+    if (qId === undefined || qId === null) return;
+    if (skippedIdsRef.current.includes(qId)) {
+      const next = skippedIdsRef.current.filter(id => id !== qId);
+      skippedIdsRef.current = next;
+      setSkippedQuestionIds(next);
+    }
+  };
+
   // Tự động ẩn banner khôi phục sau 5 giây
   useEffect(() => {
     if (restoredBanner) {
@@ -79,7 +99,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const handleResetProgress = () => {
     if (window.confirm('Bạn có chắc chắn muốn làm lại từ câu đầu tiên? Tiến độ làm bài hiện tại sẽ được đặt lại.')) {
       clearExamProgress(currentUser, exam.id);
+      selectedAnswersRef.current = {};
+      skippedIdsRef.current = [];
       setSelectedAnswers({});
+      setSkippedQuestionIds([]);
       setCurrentIdx(0);
       setScore(0);
       setStreak(0);
@@ -120,6 +143,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     saveExamProgress(currentUser, exam.id, {
       currentIdx,
       selectedAnswers,
+      skippedQuestionIds,
       score,
       streak,
       maxStreak,
@@ -128,7 +152,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       percent,
       completed: false
     });
-  }, [currentIdx, selectedAnswers, score, streak, maxStreak]);
+  }, [currentIdx, selectedAnswers, skippedQuestionIds, score, streak, maxStreak]);
 
   // Cập nhật chuỗi câu đúng liên tiếp (streak & maxStreak)
   const recordOutcome = (isCorrect) => {
@@ -170,10 +194,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   // STATE DÀNH CHO DẠNG ĐIỀN CHỖ TRỐNG ĐỤC LỖ (Fill in the Blanks / Cloze)
   const [clozeAnswers, setClozeAnswers] = useState({});
 
-  // STATE DANH SÁCH CÁC CÂU HỎI ĐÃ BỎ QUA ĐỂ LÀM LẠI
-  const [skippedQuestionIds, setSkippedQuestionIds] = useState([]);
-  const [showSkippedModal, setShowSkippedModal] = useState(false);
-
   // STATE DÀNH CHO DẠNG TỰ LUẬN CHẤM BẰNG GEMINI (Essay)
   const [essayAnswer, setEssayAnswer] = useState('');
   const [isGradingEssay, setIsGradingEssay] = useState(false);
@@ -193,12 +213,30 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       return copy;
     };
 
+    const normalizeParts = (parts = []) => {
+      if (!Array.isArray(parts)) return [];
+      const seen = new Set();
+      return parts.map((p, idx) => {
+        let id = p?.id;
+        if (id === undefined || id === null || id === '' || seen.has(String(id))) {
+          id = String.fromCharCode(65 + idx);
+        }
+        seen.add(String(id));
+        return { ...p, id };
+      });
+    };
+
     let list = exam.questions && Array.isArray(exam.questions)
-      ? exam.questions.map(q => (
-          Array.isArray(q?.sentences)
-            ? { ...q, sentences: normalizeSentences(q.sentences) }
-            : q
-        ))
+      ? exam.questions.map(q => {
+          let normalizedQ = q;
+          if (Array.isArray(q?.sentences)) {
+            normalizedQ = { ...normalizedQ, sentences: normalizeSentences(q.sentences) };
+          }
+          if (Array.isArray(q?.parts)) {
+            normalizedQ = { ...normalizedQ, parts: normalizeParts(q.parts) };
+          }
+          return normalizedQ;
+        })
       : [];
 
     // 1. Nếu đề thi bật "Đảo câu hỏi" (shuffleQuestions)
@@ -217,12 +255,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         }
 
         // B. Đoạn văn (true_false_multi / true_false): đảo toàn bộ các ý con (parts)
-        if (Array.isArray(q.parts) && q.parts.length > 1) {
-          const normalizedParts = q.parts.map((p, idx) => ({
-            ...p,
-            id: p.id || String.fromCharCode(65 + idx)
-          }));
-          nextQ.parts = shuffleArray(normalizedParts);
+        if (Array.isArray(nextQ.parts) && nextQ.parts.length > 1) {
+          nextQ.parts = shuffleArray(nextQ.parts);
         }
 
         // C. Phân loại vào cột (categorize): đảo cả thứ tự các cột nhóm & trộn đều toàn bộ thẻ mục (kể cả thẻ gây nhiễu)
@@ -311,8 +345,21 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     setMultiSelectedOpts(Array.isArray(selectedAnswers[currentQ.id]) ? selectedAnswers[currentQ.id] : []);
 
     if (currentQ.type === 'true_false_multi' || currentQ.type === 'true_false') {
-      setActivePartId(currentQ.parts?.[0]?.id || 'A');
-      setMultiTfAnswers(selectedAnswers[currentQ.id] || {});
+      const parts = currentQ.parts || [];
+      const existingSub = (selectedAnswers[currentQ.id] && typeof selectedAnswers[currentQ.id] === 'object')
+        ? selectedAnswers[currentQ.id]
+        : {};
+      const firstUnanswered = parts.find((p, idx) => {
+        const pid = p.id || String.fromCharCode(65 + idx);
+        return existingSub[pid] === undefined || existingSub[pid] === null || existingSub[pid] === '';
+      });
+      if (firstUnanswered) {
+        setActivePartId(firstUnanswered.id);
+        setMultiTfAnswers(existingSub);
+      } else {
+        setActivePartId(parts[0]?.id || 'A');
+        setMultiTfAnswers({});
+      }
     } else if (currentQ.type === 'categorize') {
       const cats = currentQ.categories || [];
       const initialCats = {};
@@ -420,6 +467,15 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: updated };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: updated }));
 
+    // Nếu tất cả các ý của câu Đúng/Sai đã được trả lời -> Xóa ngay khỏi danh sách bỏ qua
+    const allPartsDone = (currentQ.parts || []).every((p, idx) => {
+      const pid = p.id || String.fromCharCode(65 + idx);
+      return updated[pid] !== undefined && updated[pid] !== null && updated[pid] !== '';
+    });
+    if (allPartsDone) {
+      markQuestionCompleted(currentQ.id);
+    }
+
     // Hiện thông báo Đúng hay Sai NGAY LẬP TỨC tại footer
     setAnsweredState({
       isCorrect: isPartCorrect,
@@ -473,6 +529,14 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: updated };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: updated }));
 
+    const allPartsDone = (currentQ.parts || []).every((p, idx) => {
+      const pid = p.id || String.fromCharCode(65 + idx);
+      return updated[pid] !== undefined && updated[pid] !== null && updated[pid] !== '';
+    });
+    if (allPartsDone) {
+      markQuestionCompleted(currentQ.id);
+    }
+
     setAnsweredState({
       isCorrect: isPartCorrect,
       isPartStep: true,
@@ -513,7 +577,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       setPartInputText('');
       setAnsweredState(null); // Reset footer để làm tiếp phần mới
     } else {
-      // Đã xong phần cuối cùng (D) -> Chuyển sang câu hỏi tiếp theo của đề thi
+      // Đã xong phần cuối cùng (D) -> Đảm bảo xóa khỏi danh sách bỏ qua và chuyển sang câu tiếp theo
+      markQuestionCompleted(currentQ.id);
       handleNext();
     }
   };
@@ -579,6 +644,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: columnAssignments };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: columnAssignments }));
+    markQuestionCompleted(currentQ.id);
     setAnsweredState({ isCorrect: isAllMatch });
     if (isAllMatch) {
       playSound(true);
@@ -663,6 +729,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: sentenceSlots };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: sentenceSlots }));
+    markQuestionCompleted(currentQ.id);
     setAnsweredState({ isCorrect: isAllCorrect });
 
     if (isAllCorrect) {
@@ -741,8 +808,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         : [...multiSelectedOpts, optId];
 
       setMultiSelectedOpts(nextList);
-      selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: nextList };
-      setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: nextList }));
       return;
     }
 
@@ -753,6 +818,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: optId };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+    markQuestionCompleted(currentQ.id);
     setAnsweredState({ selectedOptId: optId, isCorrect });
 
     if (isCorrect) {
@@ -793,6 +859,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: multiSelectedOpts };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: multiSelectedOpts }));
+    markQuestionCompleted(currentQ.id);
     setAnsweredState({
       isCorrect: isAllMatch,
       isMultiple: true,
@@ -822,14 +889,111 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     }, 2000);
   };
 
+  // Kiểm tra 1 câu hỏi đã được hoàn thành trọn vẹn hay chưa (cho tất cả 7 dạng)
+  const isQuestionCompleted = (q, ansMap = selectedAnswersRef.current) => {
+    if (!q || !ansMap) return false;
+    const ans = ansMap[q.id];
+    if (ans === undefined || ans === null) return false;
+
+    if (q.type === 'true_false_multi' || q.type === 'true_false') {
+      const parts = q.parts || [];
+      if (parts.length === 0) return Boolean(ans);
+      if (typeof ans !== 'object') return false;
+      return parts.every((p, idx) => {
+        const pid = p.id || String.fromCharCode(65 + idx);
+        return ans[pid] !== undefined && ans[pid] !== null && ans[pid] !== '';
+      });
+    }
+    if (q.type === 'multiple') {
+      return Array.isArray(ans) && ans.length > 0;
+    }
+    if (q.type === 'categorize') {
+      return typeof ans === 'object' && Object.values(ans).some(arr => Array.isArray(arr) && arr.length > 0);
+    }
+    if (q.type === 'drag_drop') {
+      return typeof ans === 'object' && Object.keys(ans).length > 0;
+    }
+    if (q.type === 'short_answer' || q.type === 'fill_blank') {
+      if (q.blanks && q.blanks.length > 0) {
+        return typeof ans === 'object' && q.blanks.every(b => String(ans[b.id] || '').trim().length > 0);
+      }
+      return String(ans).trim().length > 0;
+    }
+    if (q.type === 'essay') {
+      if (typeof ans === 'object') return String(ans.text || '').trim().length > 0;
+      return String(ans).trim().length > 0;
+    }
+    return String(ans).trim().length > 0;
+  };
+
+  // Danh sách ID câu hỏi đã bỏ qua thực tế còn chưa hoàn thành
+  const activeSkippedIds = skippedQuestionIds.filter(qId => {
+    const q = questions.find(item => item.id === qId);
+    return q && !isQuestionCompleted(q, selectedAnswers);
+  });
+
+  const submitFinalExam = () => {
+    const elapsedSeconds = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+    saveExamProgress(currentUser, exam.id, {
+      currentIdx: questions.length - 1,
+      selectedAnswers: selectedAnswersRef.current,
+      skippedQuestionIds: [],
+      score: scoreRef.current || score,
+      streak: maxStreakRef.current || streak,
+      maxStreak: maxStreakRef.current || maxStreak,
+      answeredCount: Object.keys(selectedAnswersRef.current).length,
+      totalQuestions: questions.length,
+      percent: 100,
+      completed: true
+    });
+    onSubmitExam({
+      exam,
+      questions,
+      selectedAnswers: selectedAnswersRef.current,
+      score: scoreRef.current || score,
+      streak: maxStreakRef.current || streak,
+      timeSpent: elapsedSeconds,
+      warnings: 0
+    });
+  };
+
   // -------------------------------------------------------------
   // XỬ LÝ BỎ QUA CÂU HỎI VÀ ĐƯA VÀO DANH SÁCH BỎ QUA
   // -------------------------------------------------------------
   const handleSkipQuestion = () => {
-    if (!skippedQuestionIds.includes(currentQ.id)) {
-      setSkippedQuestionIds(prev => [...prev, currentQ.id]);
+    if (!skippedIdsRef.current.includes(currentQ.id)) {
+      const nextSkipped = [...skippedIdsRef.current, currentQ.id];
+      skippedIdsRef.current = nextSkipped;
+      setSkippedQuestionIds(nextSkipped);
     }
-    handleNext();
+
+    setSlideDirection('next');
+
+    // Tìm câu tiếp theo phía sau chưa hoàn thành
+    let nextUnansweredIdx = -1;
+    for (let i = currentIdx + 1; i < questions.length; i++) {
+      if (!isQuestionCompleted(questions[i], selectedAnswersRef.current)) {
+        nextUnansweredIdx = i;
+        break;
+      }
+    }
+
+    if (nextUnansweredIdx !== -1) {
+      setCurrentIdx(nextUnansweredIdx);
+      return;
+    }
+
+    // Nếu đã ở cuối đề mà vẫn còn câu bỏ qua chưa làm -> mở danh sách câu bỏ qua để chọn làm lại hoặc nộp bài
+    const remainingSkipped = skippedIdsRef.current.filter(id => {
+      const q = questions.find(item => item.id === id);
+      return q && !isQuestionCompleted(q, selectedAnswersRef.current);
+    });
+
+    if (remainingSkipped.length > 0) {
+      setShowSkippedModal(true);
+    } else {
+      submitFinalExam();
+    }
   };
 
   // Nhảy trực tiếp tới câu đã bỏ qua để làm lại
@@ -860,6 +1024,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
       selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: clozeAnswers };
       setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: clozeAnswers }));
+      markQuestionCompleted(currentQ.id);
       setAnsweredState({ isCorrect: isAllCorrect, clozeAnswers });
 
       if (isAllCorrect) {
@@ -896,6 +1061,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: shortInputText };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: shortInputText }));
+    markQuestionCompleted(currentQ.id);
     setAnsweredState({ isCorrect, userAnswer: shortInputText });
 
     if (isCorrect) {
@@ -946,6 +1112,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         ...prev,
         [currentQ.id]: essayData
       }));
+      markQuestionCompleted(currentQ.id);
 
       const isPass = result.score >= ((currentQ.maxScore || 10) * 0.5);
       setAnsweredState({
@@ -987,32 +1154,37 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
   const handleNext = () => {
     setSlideDirection('next');
-    if (currentIdx < questions.length - 1) {
-      setCurrentIdx(prev => prev + 1);
-    } else {
-      const elapsedSeconds = Math.max(1, Math.round((Date.now() - startTime) / 1000));
-      // Lưu trạng thái hoàn thành vào tiến độ
-      saveExamProgress(currentUser, exam.id, {
-        currentIdx: questions.length - 1,
-        selectedAnswers: selectedAnswersRef.current,
-        score: scoreRef.current || score,
-        streak: maxStreakRef.current || streak,
-        maxStreak: maxStreakRef.current || maxStreak,
-        answeredCount: questions.length,
-        totalQuestions: questions.length,
-        percent: 100,
-        completed: true
-      });
-      onSubmitExam({
-        exam,
-        questions,
-        selectedAnswers: selectedAnswersRef.current,
-        score: scoreRef.current || score,
-        streak: maxStreakRef.current || streak,
-        timeSpent: elapsedSeconds,
-        warnings: 0
-      });
+
+    // 1. Tìm câu tiếp theo phía sau chưa hoàn thành (giúp khi làm lại câu bỏ qua không bị nhảy vào các câu đã làm rồi)
+    let nextUnansweredIdx = -1;
+    for (let i = currentIdx + 1; i < questions.length; i++) {
+      if (!isQuestionCompleted(questions[i], selectedAnswersRef.current)) {
+        nextUnansweredIdx = i;
+        break;
+      }
     }
+
+    if (nextUnansweredIdx !== -1) {
+      setCurrentIdx(nextUnansweredIdx);
+      return;
+    }
+
+    // 2. Nếu từ vị trí hiện tại tới cuối đề đã làm xong, kiểm tra còn câu nào đã bỏ qua trước đó chưa làm không
+    const remainingSkippedId = skippedIdsRef.current.find(id => {
+      const q = questions.find(item => item.id === id);
+      return q && !isQuestionCompleted(q, selectedAnswersRef.current);
+    });
+
+    if (remainingSkippedId !== undefined) {
+      const targetIdx = questions.findIndex(q => q.id === remainingSkippedId);
+      if (targetIdx !== -1) {
+        setCurrentIdx(targetIdx);
+        return;
+      }
+    }
+
+    // 3. Đã hoàn thành toàn bộ các câu hỏi (kể cả các câu từng bỏ qua) -> Nộp bài
+    submitFinalExam();
   };
 
   const handlePrev = () => {
@@ -1951,14 +2123,14 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
             </button>
 
             {/* Nút mở danh sách các câu đã bỏ qua ở ngay cạnh nút Bỏ qua */}
-            {skippedQuestionIds.length > 0 && (
+            {activeSkippedIds.length > 0 && (
               <button
                 onClick={() => setShowSkippedModal(true)}
                 className="px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 hover:text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 backdrop-blur-xs"
                 title="Xem danh sách các câu đã bỏ qua"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-slate-300" />
-                <span>Câu đã bỏ qua ({skippedQuestionIds.length})</span>
+                <span>Câu đã bỏ qua ({activeSkippedIds.length})</span>
               </button>
             )}
           </div>
@@ -2060,7 +2232,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               <div className="flex items-center gap-2">
                 <RotateCcw className="w-5 h-5 text-white" />
                 <h3 className="text-base sm:text-lg font-bold text-white">
-                  Danh sách câu hỏi đã bỏ qua ({skippedQuestionIds.length})
+                  Danh sách câu hỏi đã bỏ qua ({activeSkippedIds.length})
                 </h3>
               </div>
               <button
@@ -2076,35 +2248,50 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
             </p>
 
             <div className="overflow-y-auto space-y-2.5 flex-1 pr-1">
-              {skippedQuestionIds.map((qId) => {
-                const targetIdx = questions.findIndex(q => q.id === qId);
-                const qObj = questions[targetIdx];
-                if (!qObj) return null;
+              {activeSkippedIds.length === 0 ? (
+                <div className="py-8 text-center text-emerald-400 text-xs sm:text-sm font-bold">
+                  Bạn đã hoàn thành tất cả các câu hỏi từng bỏ qua!
+                </div>
+              ) : (
+                activeSkippedIds.map((qId) => {
+                  const targetIdx = questions.findIndex(q => q.id === qId);
+                  const qObj = questions[targetIdx];
+                  if (!qObj) return null;
 
-                return (
-                  <div
-                    key={qId}
-                    onClick={() => handleJumpToQuestion(targetIdx)}
-                    className="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/25 transition-all cursor-pointer flex items-center justify-between gap-3 group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-xl bg-white/10 text-white font-bold text-xs flex items-center justify-center shrink-0 border border-white/15">
-                        {targetIdx + 1}
-                      </span>
-                      <p className="text-xs sm:text-sm text-slate-200 line-clamp-2 font-normal group-hover:text-white">
-                        {qObj.question}
-                      </p>
+                  return (
+                    <div
+                      key={qId}
+                      onClick={() => handleJumpToQuestion(targetIdx)}
+                      className="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/25 transition-all cursor-pointer flex items-center justify-between gap-3 group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-8 h-8 rounded-xl bg-white/10 text-white font-bold text-xs flex items-center justify-center shrink-0 border border-white/15">
+                          {targetIdx + 1}
+                        </span>
+                        <p className="text-xs sm:text-sm text-slate-200 line-clamp-2 font-normal group-hover:text-white">
+                          {qObj.question}
+                        </p>
+                      </div>
+
+                      <button className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold text-xs shrink-0 backdrop-blur-xs transition-all cursor-pointer">
+                        Làm lại
+                      </button>
                     </div>
-
-                    <button className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold text-xs shrink-0 backdrop-blur-xs transition-all cursor-pointer">
-                      Làm lại
-                    </button>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
 
-            <div className="pt-4 border-t border-white/10 mt-3 flex justify-end shrink-0">
+            <div className="pt-4 border-t border-white/10 mt-3 flex items-center justify-between gap-2 shrink-0">
+              <button
+                onClick={() => {
+                  setShowSkippedModal(false);
+                  submitFinalExam();
+                }}
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 transition-all cursor-pointer backdrop-blur-xs"
+              >
+                Nộp bài ngay
+              </button>
               <button
                 onClick={() => setShowSkippedModal(false)}
                 className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer backdrop-blur-xs"
