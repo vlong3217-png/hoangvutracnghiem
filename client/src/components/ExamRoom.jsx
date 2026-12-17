@@ -315,15 +315,15 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
     let list = exam.questions && Array.isArray(exam.questions)
       ? exam.questions.map(q => {
-          let normalizedQ = q;
-          if (Array.isArray(q?.sentences)) {
-            normalizedQ = { ...normalizedQ, sentences: normalizeSentences(q.sentences) };
-          }
-          if (Array.isArray(q?.parts)) {
-            normalizedQ = { ...normalizedQ, parts: normalizeParts(q.parts) };
-          }
-          return normalizedQ;
-        })
+        let normalizedQ = q;
+        if (Array.isArray(q?.sentences)) {
+          normalizedQ = { ...normalizedQ, sentences: normalizeSentences(q.sentences) };
+        }
+        if (Array.isArray(q?.parts)) {
+          normalizedQ = { ...normalizedQ, parts: normalizeParts(q.parts) };
+        }
+        return normalizedQ;
+      })
       : [];
 
     // 1. Nếu đề thi bật "Đảo câu hỏi" (shuffleQuestions)
@@ -358,15 +358,15 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
           const mergedItems = Array.isArray(q.items)
             ? q.items.map((it, idx) => {
-                const isDist = Boolean(it.isDistractor || !it.categoryId || it.categoryId === 'distractor');
-                return {
-                  ...it,
-                  id: it.id || `item-${idx}`,
-                  text: it.text || it.name || `Mục ${idx + 1}`,
-                  categoryId: isDist ? null : (it.categoryId || it.targetCategory),
-                  isDistractor: isDist
-                };
-              })
+              const isDist = Boolean(it.isDistractor || !it.categoryId || it.categoryId === 'distractor');
+              return {
+                ...it,
+                id: it.id || `item-${idx}`,
+                text: it.text || it.name || `Mục ${idx + 1}`,
+                categoryId: isDist ? null : (it.categoryId || it.targetCategory),
+                isDistractor: isDist
+              };
+            })
             : [];
 
           if (Array.isArray(q.distractors)) {
@@ -397,8 +397,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
           const rawDraggable = Array.isArray(q.draggableItems) && q.draggableItems.length > 0
             ? [...q.draggableItems]
             : (Array.isArray(q.sentences)
-                ? q.sentences.map(s => s.correctWord || s.correctItemId || s.correctAnswer).filter(Boolean)
-                : []);
+              ? q.sentences.map(s => s.correctWord || s.correctItemId || s.correctAnswer).filter(Boolean)
+              : []);
 
           if (rawDraggable.length > 1) {
             nextQ.draggableItems = shuffleArray(rawDraggable);
@@ -1783,13 +1783,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             className={`w-full rounded-xl sm:rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-3 group ${itemStyle}`}
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                              <span className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 border ${
-                                evalRes.answered
-                                  ? evalRes.isCorrect
-                                    ? 'bg-[#1cb059] border-emerald-300 text-white'
-                                    : 'bg-[#e53e3e] border-rose-300 text-white'
-                                  : 'bg-white/10 border-white/20 text-slate-200 group-hover:bg-white/20'
-                              }`}>
+                              <span className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 border ${evalRes.answered
+                                ? evalRes.isCorrect
+                                  ? 'bg-[#1cb059] border-emerald-300 text-white'
+                                  : 'bg-[#e53e3e] border-rose-300 text-white'
+                                : 'bg-white/10 border-white/20 text-slate-200 group-hover:bg-white/20'
+                                }`}>
                                 {pIdx + 1}
                               </span>
                               <span className="text-sm sm:text-base font-normal leading-snug line-clamp-2 break-words flex-1">
@@ -1798,9 +1797,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             </div>
 
                             {evalRes.answered ? (
-                              <span className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 ${
-                                evalRes.isCorrect ? 'bg-[#1cb059] text-white' : 'bg-[#e53e3e] text-white'
-                              }`}>
+                              <span className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 ${evalRes.isCorrect ? 'bg-[#1cb059] text-white' : 'bg-[#e53e3e] text-white'
+                                }`}>
                                 {evalRes.isCorrect ? (
                                   <Check className="w-3.5 h-3.5 stroke-[3]" />
                                 ) : (
@@ -1867,13 +1865,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                     }
                                   }}
                                   placeholder="Nhập câu trả lời điền vào chỗ trống..."
-                                  className={`flex-1 h-14 sm:h-16 px-5 rounded-2xl bg-black/40 border-2 text-white text-base sm:text-xl font-bold focus:outline-none shadow-inner placeholder-white/40 transition-all ${
-                                    showEvaluated
-                                      ? evalRes.isCorrect
-                                        ? 'border-[#1cb059] bg-[#1cb059]/25'
-                                        : 'border-[#e53e3e] bg-[#e53e3e]/25'
-                                      : 'border-white/25 focus:border-pink-500'
-                                  }`}
+                                  className={`flex-1 h-14 sm:h-16 px-5 rounded-2xl bg-black/40 border-2 text-white text-base sm:text-xl font-bold focus:outline-none shadow-inner placeholder-white/40 transition-all ${showEvaluated
+                                    ? evalRes.isCorrect
+                                      ? 'border-[#1cb059] bg-[#1cb059]/25'
+                                      : 'border-[#e53e3e] bg-[#e53e3e]/25'
+                                    : 'border-white/25 focus:border-pink-500'
+                                    }`}
                                   autoFocus={!showEvaluated}
                                 />
                                 {!showEvaluated && (
@@ -2003,11 +2000,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         handleDropIntoCategory(cat.id, selectedCategorizeItem);
                       }
                     }}
-                    className={`bg-[#240520] border-2 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl min-h-[160px] sm:min-h-[220px] transition-all ${
-                      isHighlight
-                        ? 'border-[#d82a7a] ring-2 ring-[#d82a7a]/60 cursor-pointer scale-[1.01]'
-                        : 'border-white/15'
-                    }`}
+                    className={`bg-[#240520] border-2 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl min-h-[160px] sm:min-h-[220px] transition-all ${isHighlight
+                      ? 'border-[#d82a7a] ring-2 ring-[#d82a7a]/60 cursor-pointer scale-[1.01]'
+                      : 'border-white/15'
+                      }`}
                   >
                     <div className={`px-3 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-base font-black text-white shadow-md truncate flex items-center justify-between ${catStyle.header}`}>
                       <span className="truncate">{catName}</span>
@@ -2018,9 +2014,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
                     <div className="flex-1 p-2 sm:p-3 overflow-y-auto space-y-2">
                       {assigned.length === 0 ? (
-                        <div className={`h-full min-h-[80px] border border-dashed rounded-xl flex items-center justify-center p-2 text-center text-[11px] sm:text-xs transition-colors ${
-                          isHighlight ? 'border-[#d82a7a] text-pink-300 font-bold bg-[#d82a7a]/10' : 'border-white/10 text-white/30'
-                        }`}>
+                        <div className={`h-full min-h-[80px] border border-dashed rounded-xl flex items-center justify-center p-2 text-center text-[11px] sm:text-xs transition-colors ${isHighlight ? 'border-[#d82a7a] text-pink-300 font-bold bg-[#d82a7a]/10' : 'border-white/10 text-white/30'
+                          }`}>
                           {isHighlight ? '+ Chạm để xếp vào đây' : 'Chưa có mục nào'}
                         </div>
                       ) : (
@@ -2044,13 +2039,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                 }
                               }}
                               title={answeredState ? (isItemCorrect ? 'Đáp án đúng' : 'Đáp án sai') : 'Bấm vào để bỏ ra ngoài'}
-                              className={`p-2 sm:p-2.5 rounded-xl shadow-md transition-all flex items-center justify-between text-xs sm:text-sm font-bold leading-snug border ${
-                                answeredState
-                                  ? isItemCorrect
-                                    ? 'bg-[#1cb059] text-white border-emerald-400 shadow-emerald-900/40 ring-1 ring-emerald-300'
-                                    : 'bg-[#e53e3e] text-white border-rose-400 shadow-rose-900/40 ring-1 ring-rose-300'
-                                  : 'bg-white text-slate-900 border-slate-200 hover:bg-rose-50 cursor-pointer'
-                              }`}
+                              className={`p-2 sm:p-2.5 rounded-xl shadow-md transition-all flex items-center justify-between text-xs sm:text-sm font-bold leading-snug border ${answeredState
+                                ? isItemCorrect
+                                  ? 'bg-[#1cb059] text-white border-emerald-400 shadow-emerald-900/40 ring-1 ring-emerald-300'
+                                  : 'bg-[#e53e3e] text-white border-rose-400 shadow-rose-900/40 ring-1 ring-rose-300'
+                                : 'bg-white text-slate-900 border-slate-200 hover:bg-rose-50 cursor-pointer'
+                                }`}
                             >
                               <span className="break-words whitespace-pre-wrap leading-snug pr-1.5 flex-1 text-left">{item.text}</span>
                               {answeredState ? (
@@ -2097,13 +2091,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                               setSelectedCategorizeItem(isSelected ? null : item);
                             }
                           }}
-                          className={`p-2.5 sm:p-3 rounded-xl shadow-lg transition-all flex items-center gap-2.5 border ${
-                            answeredState
-                              ? 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
-                              : isSelected
-                                ? 'bg-pink-50 border-2 border-[#d82a7a] ring-2 ring-[#d82a7a]/60 text-[#d82a7a] scale-[1.01] cursor-pointer'
-                                : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50 cursor-pointer'
-                          }`}
+                          className={`p-2.5 sm:p-3 rounded-xl shadow-lg transition-all flex items-center gap-2.5 border ${answeredState
+                            ? 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
+                            : isSelected
+                              ? 'bg-pink-50 border-2 border-[#d82a7a] ring-2 ring-[#d82a7a]/60 text-[#d82a7a] scale-[1.01] cursor-pointer'
+                              : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50 cursor-pointer'
+                            }`}
                         >
                           <GripVertical className="w-4 h-4 text-slate-400 shrink-0 group-hover:text-[#d82a7a]" />
                           <span className="text-xs sm:text-sm font-bold flex-1 leading-snug break-words">{item.text}</span>
@@ -2158,9 +2151,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                   return (
                     <div
                       key={sent.id}
-                      className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-black/30 border border-white/10 flex flex-col sm:flex-row ${
-                        hasSuffix ? 'sm:flex-wrap justify-center' : 'justify-between'
-                      } items-center gap-2.5 sm:gap-3.5 text-xs sm:text-base font-semibold text-slate-200 leading-relaxed text-center`}
+                      className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-black/30 border border-white/10 flex flex-col sm:flex-row ${hasSuffix ? 'sm:flex-wrap justify-center' : 'justify-between'
+                        } items-center gap-2.5 sm:gap-3.5 text-xs sm:text-base font-semibold text-slate-200 leading-relaxed text-center`}
                     >
                       {sent.prefix && (
                         <span className={!hasSuffix ? 'w-full sm:w-[30%] sm:shrink-0 break-words' : 'break-words'}>
@@ -2190,12 +2182,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             handleDropIntoSlot(sent.id, selectedDropItem);
                           }
                         }}
-                        className={`${
-                          !hasSuffix
-                            ? 'w-full sm:flex-1 min-w-[180px]'
-                            : 'w-auto min-w-[150px] sm:min-w-[200px] max-w-full'
-                        } min-h-[44px] sm:min-h-[48px] h-auto py-2.5 sm:py-3 px-3.5 sm:px-4 rounded-xl border-2 flex items-center justify-center transition-all ${
-                          answeredState
+                        className={`${!hasSuffix
+                          ? 'w-full sm:flex-1 min-w-[180px]'
+                          : 'w-auto min-w-[150px] sm:min-w-[200px] max-w-full'
+                          } min-h-[44px] sm:min-h-[48px] h-auto py-2.5 sm:py-3 px-3.5 sm:px-4 rounded-xl border-2 flex items-center justify-center transition-all ${answeredState
                             ? droppedItemObj
                               ? isSlotCorrect
                                 ? 'bg-[#1cb059] text-white border-emerald-400 font-bold shadow-xl shadow-emerald-900/40 ring-1 ring-emerald-300'
@@ -2206,7 +2196,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                               : selectedDropItem
                                 ? 'bg-[#d82a7a]/20 border-dashed border-[#d82a7a] text-pink-200 ring-2 ring-[#d82a7a]/40 animate-pulse cursor-pointer'
                                 : 'bg-black/40 border-dashed border-white/40 text-white/40 hover:border-white/70 cursor-pointer'
-                        }`}
+                          }`}
                       >
                         {droppedItemObj ? (
                           <div className="flex items-center justify-between gap-2.5 w-full">
@@ -2277,13 +2267,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             setSelectedDropItem(isSelected ? null : item);
                           }
                         }}
-                        className={`max-w-full px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl shadow-xl border font-bold text-xs sm:text-sm transition-all flex items-center gap-2 active:scale-95 ${
-                          answeredState
-                            ? 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
-                            : isSelected
-                              ? 'bg-[#d82a7a] text-white border-white ring-2 ring-white shadow-2xl scale-105 cursor-pointer'
-                              : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-100 hover:scale-[1.02] cursor-pointer'
-                        }`}
+                        className={`max-w-full px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl shadow-xl border font-bold text-xs sm:text-sm transition-all flex items-center gap-2 active:scale-95 ${answeredState
+                          ? 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
+                          : isSelected
+                            ? 'bg-[#d82a7a] text-white border-white ring-2 ring-white shadow-2xl scale-105 cursor-pointer'
+                            : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-100 hover:scale-[1.02] cursor-pointer'
+                          }`}
                       >
                         <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span className="leading-snug break-words whitespace-pre-wrap text-left">{item.text}</span>
@@ -2365,13 +2354,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         <button
                           onClick={() => handleSelectOption(opt.id)}
                           disabled={Boolean(answeredState)}
-                          className={`${cardBg} ${animClass} ${extraStyles} w-full ${
-                            isVerticalLayout
-                              ? `min-h-[68px] sm:min-h-[76px] h-auto rounded-2xl ${isMulti ? 'px-12 sm:px-16' : 'px-4 sm:px-8'} py-3.5 sm:py-4 flex flex-col items-center justify-center text-center text-sm sm:text-base md:text-lg`
-                              : 'min-h-[90px] sm:min-h-[170px] md:min-h-[200px] h-auto rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center text-center text-sm sm:text-lg md:text-xl lg:text-2xl'
-                          } text-white border-2 border-white/20 font-normal shadow-xl transition-all duration-300 cursor-pointer relative ${
-                            !answeredState ? 'active:scale-[0.98] hover:brightness-105 hover:-translate-y-1' : ''
-                          }`}
+                          className={`${cardBg} ${animClass} ${extraStyles} w-full ${isVerticalLayout
+                            ? `min-h-[68px] sm:min-h-[76px] h-auto rounded-2xl ${isMulti ? 'px-12 sm:px-16' : 'px-4 sm:px-8'} py-3.5 sm:py-4 flex flex-col items-center justify-center text-center text-sm sm:text-base md:text-lg`
+                            : 'min-h-[90px] sm:min-h-[170px] md:min-h-[200px] h-auto rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center text-center text-sm sm:text-lg md:text-xl lg:text-2xl'
+                            } text-white border-2 border-white/20 font-normal shadow-xl transition-all duration-300 cursor-pointer relative ${!answeredState ? 'active:scale-[0.98] hover:brightness-105 hover:-translate-y-1' : ''
+                            }`}
                         >
                           {isVerticalLayout ? (
                             <>
@@ -2389,11 +2376,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                               </div>
                               {isMulti && (
                                 <div
-                                  className={`absolute right-3.5 sm:right-5 top-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md shrink-0 ${
-                                    isSelected
-                                      ? 'bg-white text-slate-900 border-white'
-                                      : 'bg-black/25 border-white/50'
-                                  }`}
+                                  className={`absolute right-3.5 sm:right-5 top-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md shrink-0 ${isSelected
+                                    ? 'bg-white text-slate-900 border-white'
+                                    : 'bg-black/25 border-white/50'
+                                    }`}
                                 >
                                   {isSelected && <Check className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[3.5]" />}
                                 </div>
@@ -2404,11 +2390,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                               {/* Ô tích vuông nhỏ ở góc phải dành cho câu hỏi có nhiều đáp án đúng */}
                               {isMulti && (
                                 <div
-                                  className={`absolute top-3 right-3 sm:top-4 sm:right-4 w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md ${
-                                    isSelected
-                                      ? 'bg-white text-slate-900 border-white'
-                                      : 'bg-black/25 border-white/50'
-                                  }`}
+                                  className={`absolute top-3 right-3 sm:top-4 sm:right-4 w-6 h-6 sm:w-7 sm:h-7 rounded-lg border-2 flex items-center justify-center transition-all shadow-md ${isSelected
+                                    ? 'bg-white text-slate-900 border-white'
+                                    : 'bg-black/25 border-white/50'
+                                    }`}
                                 >
                                   {isSelected && <Check className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[3.5]" />}
                                 </div>
@@ -2468,12 +2453,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                               }}
                               placeholder={`[chỗ trống ${blankIndex + 1}]`}
                               className={`px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-[110px] sm:min-w-[180px] text-center font-normal text-sm sm:text-lg rounded-xl sm:rounded-2xl border-2 transition-all outline-none ${answeredState
-                                  ? answeredState.isCorrect
-                                    ? 'bg-emerald-600/80 border-emerald-400 text-white'
-                                    : 'bg-rose-600/80 border-rose-400 text-white'
-                                  : isFilled
-                                    ? 'bg-black/60 border-amber-400 text-amber-200 ring-2 ring-amber-400/30'
-                                    : 'bg-black/40 border-white/30 text-white placeholder:text-slate-400 focus:border-cyan-400 focus:bg-black/70'
+                                ? answeredState.isCorrect
+                                  ? 'bg-emerald-600/80 border-emerald-400 text-white'
+                                  : 'bg-rose-600/80 border-rose-400 text-white'
+                                : isFilled
+                                  ? 'bg-black/60 border-amber-400 text-amber-200 ring-2 ring-amber-400/30'
+                                  : 'bg-black/40 border-white/30 text-white placeholder:text-slate-400 focus:border-cyan-400 focus:bg-black/70'
                                 }`}
                             />
                           </span>
@@ -2615,21 +2600,25 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
             {/* Nút BỎ QUA câu hỏi ở góc trái */}
             <button
               onClick={handleSkipQuestion}
-              className="px-3.5 py-2 sm:px-5 sm:py-2.5 bg-white/5 hover:bg-white/10 text-slate-200 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer border border-white/10 backdrop-blur-xs"
+              className="h-9 sm:h-10 px-3.5 sm:px-5 bg-white/5 hover:bg-white/10 text-slate-200 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer border border-white/10 backdrop-blur-xs inline-flex items-center justify-center"
               title="Bỏ qua câu hỏi này để làm sau"
             >
-              Bỏ qua câu này
+              Bỏ qua
             </button>
 
-            {/* Nút mở danh sách các câu đã bỏ qua ở ngay cạnh nút Bỏ qua */}
+            {/* Nút mở danh sách các câu đã bỏ qua (biểu tượng mũi tên xoay ngược kèm số mũ góc trên phải) */}
             {activeSkippedIds.length > 0 && (
               <button
                 onClick={() => setShowSkippedModal(true)}
-                className="px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 hover:text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 backdrop-blur-xs"
-                title="Xem danh sách các câu đã bỏ qua"
+                className="h-9 sm:h-10 px-2.5 sm:px-3 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 hover:text-white rounded-xl transition-colors cursor-pointer inline-flex items-center justify-center backdrop-blur-xs"
+                title={`Câu đã bỏ qua (${activeSkippedIds.length})`}
               >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-300" />
-                <span>Câu đã bỏ qua ({activeSkippedIds.length})</span>
+                <span className="inline-flex items-start">
+                  <RotateCcw className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-slate-200 mt-1" />
+                  <span className="text-[11px] sm:text-xs font-extrabold leading-none text-white ml-0.5 -mt-0.5">
+                    {activeSkippedIds.length}
+                  </span>
+                </span>
               </button>
             )}
           </div>
