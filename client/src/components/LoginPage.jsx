@@ -346,10 +346,10 @@ export default function LoginPage({ onLogin, registeredUsers }) {
             </div>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Input Mã SV / Tên người dùng */}
+            {/* Input Tài khoản */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 pl-0.5">
-                Mã sinh viên
+                Tài khoản
               </label>
               <div className="border border-slate-300 rounded-xl px-3.5 py-2.5 bg-white flex items-center gap-2.5 focus-within:border-[#d82a7a] focus-within:ring-1 focus-within:ring-[#d82a7a]/20 transition-all">
                 <Mail className="w-4 h-4 text-slate-600 shrink-0" />
@@ -358,15 +358,15 @@ export default function LoginPage({ onLogin, registeredUsers }) {
                   required
                   value={emailOrUser}
                   onChange={(e) => setEmailOrUser(e.target.value)}
-                  placeholder="Nhập mã sinh viên (VD: DTC245200819)"
+                  placeholder="VD: DTC245200819"
                   className="w-full text-xs text-slate-900 placeholder:text-slate-400 outline-none bg-transparent"
                 />
               </div>
             </div>
-            {/* Input Password (Ngày tháng năm sinh) */}
+            {/* Input Mật khẩu */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5 pl-0.5">
-                Mật khẩu (Ngày tháng năm sinh)
+                Mật khẩu
               </label>
               <div className="border border-[#e77a9e] rounded-xl px-3.5 py-2.5 bg-white flex items-center gap-2.5 focus-within:border-[#d82a7a] focus-within:ring-1 focus-within:ring-[#d82a7a]/20 transition-all">
                 <Asterisk className="w-4 h-4 text-slate-600 shrink-0" />
