@@ -48,7 +48,7 @@ export default function ExamList({ exams, currentUser, onSelectExam, onOpenTeach
     const prog = userProgressMap[exam.id] || getExamProgress(currentUser, exam.id);
     const totalQ = (exam.questions && exam.questions.length) || Number(exam.totalQuestions) || 0;
     const answeredCount = prog?.answeredCount ?? (prog?.selectedAnswers ? Object.keys(prog.selectedAnswers).length : 0);
-    const isCompleted = Boolean(prog?.completed || (totalQ > 0 && answeredCount >= totalQ));
+    const isCompleted = Boolean(prog?.completed || (!prog?.isRetryRound && totalQ > 0 && answeredCount >= totalQ));
     const percent = isCompleted 
       ? 100 
       : (totalQ > 0 ? Math.min(99, Math.round((answeredCount / totalQ) * 100)) : 0);

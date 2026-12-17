@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { fetchExams, fetchExamById, submitExamResult, updateExamApi, deleteExamApi, createExamApi } from './services/api';
 import { evaluateUserAnswers } from './services/examEvaluation';
+import { clearExamProgress } from './services/examProgress';
 import { getExamTimestamp } from './services/timeUtils';
 import ExamList from './components/ExamList';
 import ExamRoom from './components/ExamRoom';
@@ -511,8 +512,10 @@ export default function App() {
   };
 
   const handleRetry = () => {
-    if (activeExam) {
-      navigate(`/exam/${activeExam.id}`);
+    const targetExam = activeExam || examResult?.exam;
+    if (targetExam?.id) {
+      clearExamProgress(currentUser, targetExam.id);
+      navigate(`/exam/${targetExam.id}`);
     } else {
       navigate('/exams');
     }

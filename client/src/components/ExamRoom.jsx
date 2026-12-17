@@ -38,12 +38,25 @@ const CATEGORY_STYLES = [
 ];
 
 export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
-  // Đọc tiến độ đã lưu trước đó nếu có (cho học sinh hiện tại)
-  const initialSavedRef = useRef(null);
-  if (initialSavedRef.current === null) {
-    initialSavedRef.current = getExamProgress(currentUser, exam?.id);
+  // Đọc tiến độ đã lưu trước đó nếu có (bỏ qua các bản ghi đã hoàn thành 100% để chơi lại luôn bắt đầu từ Câu 1)
+  const initialSavedRef = useRef(undefined);
+  const initialRawCompletedRef = useRef(false);
+  const hasSubmittedRef = useRef(false);
+
+  if (initialSavedRef.current === undefined) {
+    const raw = getExamProgress(currentUser, exam?.id);
+    const totalQ = (exam?.questions || []).length;
+    const rawAnsweredCount = raw?.selectedAnswers ? Object.keys(raw.selectedAnswers).length : 0;
+    const isFinishedRecord = Boolean(
+      raw && (
+        raw.completed ||
+        (!raw.isRetryRound && totalQ > 0 && rawAnsweredCount >= totalQ)
+      )
+    );
+    initialRawCompletedRef.current = isFinishedRecord;
+    initialSavedRef.current = raw && !isFinishedRecord ? raw : null;
   }
-  const saved = initialSavedRef.current && !initialSavedRef.current.completed ? initialSavedRef.current : null;
+  const saved = initialSavedRef.current;
 
   const [currentIdx, setCurrentIdx] = useState(() => {
     if (saved && typeof saved.currentIdx === 'number') {
@@ -191,10 +204,23 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
   // TỰ ĐỘNG LƯU TIẾN ĐỘ LÀM BÀI MỖI KHI CÂU HỎI HOẶC ĐÁP ÁN THAY ĐỔI
   useEffect(() => {
-    if (!exam?.id) return;
+    if (!exam?.id || hasSubmittedRef.current) return;
     const totalQ = (exam.questions || []).length;
     const answeredCount = Object.keys(selectedAnswers).length;
-    const percent = totalQ > 0 ? Math.min(100, Math.round((answeredCount / totalQ) * 100)) : 0;
+
+    // Không ghi đè tiến độ rỗng 0% lên bài thi đã hoàn thành nếu chỉ vừa mở vào câu 1 mà chưa thao tác
+    if (
+      initialRawCompletedRef.current &&
+      currentIdx === 0 &&
+      answeredCount === 0 &&
+      skippedQuestionIds.length === 0 &&
+      !isRetryRound
+    ) {
+      return;
+    }
+    initialRawCompletedRef.current = false;
+
+    const percent = totalQ > 0 ? Math.min(99, Math.round((answeredCount / totalQ) * 100)) : 0;
 
     saveExamProgress(currentUser, exam.id, {
       currentIdx,
@@ -1076,6 +1102,9 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   };
 
   const submitFinalExam = () => {
+    if (hasSubmittedRef.current) return;
+    hasSubmittedRef.current = true;
+
     const elapsedSeconds = Math.max(1, Math.round((Date.now() - startTime) / 1000));
     const finalAnswers = { ...selectedAnswersRef.current };
 
@@ -1096,7 +1125,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     selectedAnswersRef.current = finalAnswers;
 
     saveExamProgress(currentUser, exam.id, {
-      currentIdx: questions.length - 1,
+      currentIdx: 0,
       selectedAnswers: finalAnswers,
       skippedQuestionIds: [],
       isRetryRound: false,
