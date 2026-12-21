@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Maximize2,
   Menu,
@@ -275,6 +275,92 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const [availableDropItems, setAvailableDropItems] = useState([]);
   const [selectedDropItem, setSelectedDropItem] = useState(null);
 
+  // STATE & REFS HIỆU ỨNG TỰ ĐỘNG DI CHUYỂN THẺ SAI VỀ VỊ TRÍ ĐÚNG (FLIP ANIMATION CHO CATEGORIZE & DRAG_DROP)
+  const [autoCorrectionState, setAutoCorrectionState] = useState(null);
+  const [isAnimatingAutoCorrect, setIsAnimatingAutoCorrect] = useState(false);
+  const examRootRef = useRef(null);
+  const flipRectsRef = useRef(null);
+  const submitTimersRef = useRef([]);
+
+  const clearSubmitTimers = () => {
+    if (submitTimersRef.current.length > 0) {
+      submitTimersRef.current.forEach(t => clearTimeout(t));
+      submitTimersRef.current = [];
+    }
+  };
+
+  useEffect(() => {
+    return () => clearSubmitTimers();
+  }, []);
+
+  // Ghi nhận tọa độ thực tế của tất cả thẻ có data-flip-id trước khi cập nhật state về vị trí đúng
+  const captureFlipPositions = () => {
+    const container = examRootRef.current;
+    if (!container) return;
+    const rectMap = new Map();
+    container.querySelectorAll('[data-flip-id]').forEach(el => {
+      const id = el.getAttribute('data-flip-id');
+      if (id) {
+        rectMap.set(id, el.getBoundingClientRect());
+      }
+    });
+    flipRectsRef.current = rectMap;
+  };
+
+  // Diễn hoạt FLIP mượt mà ngay sau khi DOM cập nhật vị trí mới của các thẻ
+  useLayoutEffect(() => {
+    if (!autoCorrectionState || !flipRectsRef.current) return;
+    const prevRects = flipRectsRef.current;
+    flipRectsRef.current = null;
+
+    const container = examRootRef.current;
+    if (!container) return;
+
+    const cleanups = [];
+    container.querySelectorAll('[data-flip-id]').forEach(el => {
+      const id = el.getAttribute('data-flip-id');
+      const first = id ? prevRects.get(id) : null;
+      if (!first) return;
+
+      const last = el.getBoundingClientRect();
+      const dx = (first.left + first.width / 2) - (last.left + last.width / 2);
+      const dy = (first.top + first.height / 2) - (last.top + last.height / 2);
+
+      if (Math.abs(dx) < 1.5 && Math.abs(dy) < 1.5) return;
+
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      el.style.zIndex = '50';
+      el.style.position = 'relative';
+      void el.offsetHeight;
+
+      const rafId = requestAnimationFrame(() => {
+        el.style.transition = 'transform 680ms cubic-bezier(0.22, 1, 0.36, 1), background-color 450ms ease, border-color 450ms ease';
+        el.style.transform = 'translate3d(0, 0, 0)';
+      });
+
+      const resetTimer = setTimeout(() => {
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.zIndex = '';
+        el.style.position = '';
+      }, 720);
+
+      cleanups.push(() => {
+        cancelAnimationFrame(rafId);
+        clearTimeout(resetTimer);
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.zIndex = '';
+        el.style.position = '';
+      });
+    });
+
+    return () => {
+      cleanups.forEach(fn => fn());
+    };
+  }, [autoCorrectionState]);
+
   // STATE DÀNH CHO DẠNG TRẮC NGHIỆM CHỌN NHIỀU ĐÁP ÁN (Multiple choice)
   const [multiSelectedOpts, setMultiSelectedOpts] = useState([]);
 
@@ -425,11 +511,34 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     explanation: 'Túi khí giúp giảm va đập và hấp thụ lực va đập, bảo vệ các bộ phận trọng yếu của cơ thể.'
   };
 
+  // Chuẩn hóa danh sách thẻ kéo thả cho dạng drag_drop (đảm bảo mỗi thẻ có ID duy nhất kể cả khi trùng chữ)
+  const getNormalizedDragDropPool = (q = currentQ) => {
+    const rawItems = (Array.isArray(q?.draggableItems) && q.draggableItems.length > 0)
+      ? q.draggableItems
+      : ((q?.sentences || []).map(s => s.correctWord || s.correctItemId || s.correctAnswer).filter(Boolean));
+    const seenIds = new Set();
+    return rawItems.map((d, idx) => {
+      const baseId = typeof d === 'string' ? d : (d?.id || d?.text || `drop-${idx}`);
+      const text = typeof d === 'string' ? d : (d?.text || d?.id || String(d));
+      let uniqueId = String(baseId);
+      if (seenIds.has(uniqueId)) {
+        uniqueId = `${uniqueId}__dup_${idx}`;
+      }
+      seenIds.add(uniqueId);
+      return { id: uniqueId, text: String(text) };
+    });
+  };
+
   useEffect(() => {
     if (partTransitionTimerRef.current) {
       clearTimeout(partTransitionTimerRef.current);
       partTransitionTimerRef.current = null;
     }
+    clearSubmitTimers();
+    flipRectsRef.current = null;
+    setAutoCorrectionState(null);
+    setIsAnimatingAutoCorrect(false);
+
     const latestAns = selectedAnswersRef.current?.[currentQ.id];
     setShowInstantAnswer(false);
     setAnsweredState(null);
@@ -483,12 +592,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       setSelectedCategorizeItem(null);
     } else if (currentQ.type === 'drag_drop') {
       setSentenceSlots({});
-      const rawItems = currentQ.draggableItems || [];
-      const normalized = rawItems.map((d, idx) => {
-        if (typeof d === 'string') return { id: d, text: d };
-        return { id: d.id || d.text || `drop-${idx}`, text: d.text || d.id || String(d) };
-      });
-      setAvailableDropItems(normalized);
+      setAvailableDropItems(getNormalizedDragDropPool(currentQ));
       setSelectedDropItem(null);
     } else if (currentQ.type === 'short_answer' || currentQ.type === 'fill_blank') {
       setShortInputText(typeof latestAns === 'string' ? latestAns : '');
@@ -760,12 +864,15 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
   const handleSubmitCategorize = () => {
     if (answeredState) return;
+    clearSubmitTimers();
     const isAllMatch = evaluateCategorize(columnAssignments);
 
+    // Lưu đúng bài làm thực tế của học sinh vào selectedAnswers (không bị ghi đè bởi bước tự sửa hiển thị)
     selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: columnAssignments };
     setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: columnAssignments }));
     markQuestionCompleted(currentQ.id);
     setAnsweredState({ isCorrect: isAllMatch });
+
     if (isAllMatch) {
       playSound(true);
       recordOutcome(true);
@@ -777,14 +884,120 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       try {
         confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
       } catch (e) { }
-    } else {
-      playSound(false);
-      recordOutcome(false);
+
+      const tNext = setTimeout(() => {
+        handleNext();
+      }, 2000);
+      submitTimersRef.current.push(tNext);
+      return;
     }
 
-    setTimeout(() => {
+    playSound(false);
+    recordOutcome(false);
+
+    // Trường hợp có ý sai:
+    // 1. Hiện xanh/đỏ tại vị trí học sinh vừa xếp trong ~1 giây
+    // 2. Sau đó bay mượt (FLIP) các thẻ sai & thẻ bỏ sót về đúng cột, trả thẻ gây nhiễu về khung dưới
+    const snapshotAssignments = columnAssignments;
+    const snapshotUnassigned = unassignedItems;
+
+    const tMove = setTimeout(() => {
+      const cats = currentQ.categories || [];
+      const validCatIds = new Set(cats.map(c => c.id));
+      const distractorTexts = (currentQ.distractors || [])
+        .map(d => (typeof d === 'string' ? d : (d?.text || '')).trim().toLowerCase())
+        .filter(Boolean);
+
+      const userPlacedCatByItemId = {};
+      const allActiveItems = [];
+      const seenItemIds = new Set();
+
+      Object.entries(snapshotAssignments).forEach(([cId, arr]) => {
+        (arr || []).forEach(it => {
+          if (it && !seenItemIds.has(it.id)) {
+            seenItemIds.add(it.id);
+            userPlacedCatByItemId[it.id] = cId;
+            allActiveItems.push(it);
+          }
+        });
+      });
+
+      (snapshotUnassigned || []).forEach(it => {
+        if (it && !seenItemIds.has(it.id)) {
+          seenItemIds.add(it.id);
+          allActiveItems.push(it);
+        }
+      });
+
+      const correctedCols = {};
+      cats.forEach(c => { correctedCols[c.id] = []; });
+      const correctedDistractors = [];
+      const userCorrectIds = [];
+      const autoMovedIds = [];
+      const returnedDistractorIds = [];
+
+      // Phân loại thẻ: ưu tiên giữ các thẻ học sinh tự xếp đúng nằm trên, thẻ tự di chuyển sửa lại nằm kế tiếp
+      const pendingAutoMoveByCat = {};
+      cats.forEach(c => { pendingAutoMoveByCat[c.id] = []; });
+
+      allActiveItems.forEach(item => {
+        const itemNormText = String(item.text || '').trim().toLowerCase();
+        const orig = (currentQ.items || []).find(
+          it => it.id === item.id || String(it.text || '').trim().toLowerCase() === itemNormText
+        );
+        const rawCatId = orig ? (orig.categoryId || orig.targetCategory) : (item.categoryId || item.targetCategory);
+        const isDist = Boolean(
+          item.isDistractor ||
+          orig?.isDistractor ||
+          !rawCatId ||
+          rawCatId === 'distractor' ||
+          !validCatIds.has(rawCatId) ||
+          distractorTexts.includes(itemNormText)
+        );
+
+        const placedCatId = userPlacedCatByItemId[item.id] || null;
+
+        if (isDist) {
+          correctedDistractors.push(item);
+          if (placedCatId) {
+            returnedDistractorIds.push(item.id);
+          }
+        } else if (placedCatId === rawCatId) {
+          correctedCols[rawCatId].push(item);
+          userCorrectIds.push(item.id);
+        } else {
+          pendingAutoMoveByCat[rawCatId].push(item);
+          autoMovedIds.push(item.id);
+        }
+      });
+
+      cats.forEach(c => {
+        correctedCols[c.id] = [...correctedCols[c.id], ...pendingAutoMoveByCat[c.id]];
+      });
+
+      captureFlipPositions();
+      setIsAnimatingAutoCorrect(true);
+      setColumnAssignments(correctedCols);
+      setUnassignedItems(correctedDistractors);
+      setAutoCorrectionState({
+        type: 'categorize',
+        userCorrectIds,
+        autoMovedIds,
+        returnedDistractorIds
+      });
+
+      const tEndAnim = setTimeout(() => {
+        setIsAnimatingAutoCorrect(false);
+      }, 750);
+      submitTimersRef.current.push(tEndAnim);
+    }, 1000);
+
+    // Sau khi bay xong (~680ms), giữ thêm ~1.8 giây để học sinh quan sát đáp án đúng rồi chuyển câu
+    const tNext = setTimeout(() => {
       handleNext();
-    }, 2000);
+    }, 3480);
+
+    submitTimersRef.current.push(tMove, tNext);
   };
 
   const handleReturnToOptions = (catId, item) => {
@@ -802,10 +1015,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const handleDropIntoSlot = (slotId, item) => {
     if (!item || answeredState) return;
 
-    const normalizedAll = (currentQ.draggableItems || []).map((d, idx) => {
-      if (typeof d === 'string') return { id: d, text: d };
-      return { id: d.id || d.text || `drop-${idx}`, text: d.text || d.id || String(d) };
-    });
+    const normalizedAll = getNormalizedDragDropPool(currentQ);
 
     const itemId = item.id || item.text;
     if (!itemId) return;
@@ -840,15 +1050,27 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
   const handleSubmitDragDrop = () => {
     if (answeredState) return;
+    clearSubmitTimers();
     const sentences = currentQ.sentences || [];
+    const pool = getNormalizedDragDropPool(currentQ);
+
     const isAllCorrect = sentences.length > 0 && sentences.every(s => {
-      const userChoice = String(sentenceSlots[s.id] || '').trim().toLowerCase();
-      const correctChoice = String(s.correctItemId || s.correctWord || s.correctAnswer || '').trim().toLowerCase();
+      const slotVal = sentenceSlots[s.id];
+      const itemObj = pool.find(p => p.id === slotVal) || (slotVal ? { text: slotVal } : null);
+      const userChoice = String(itemObj?.text || '').trim().toLowerCase();
+      const correctChoice = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim().toLowerCase();
       return userChoice.length > 0 && userChoice === correctChoice;
     });
 
-    selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: sentenceSlots };
-    setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: sentenceSlots }));
+    // Lưu giá trị văn bản thực tế học sinh đã chọn cho từng ô để chấm điểm chuẩn xác ở ExamResult
+    const savedSlotsForEval = {};
+    Object.entries(sentenceSlots).forEach(([sId, val]) => {
+      const matched = pool.find(p => p.id === val);
+      savedSlotsForEval[sId] = matched ? matched.text : val;
+    });
+
+    selectedAnswersRef.current = { ...selectedAnswersRef.current, [currentQ.id]: savedSlotsForEval };
+    setSelectedAnswers(prev => ({ ...prev, [currentQ.id]: savedSlotsForEval }));
     markQuestionCompleted(currentQ.id);
     setAnsweredState({ isCorrect: isAllCorrect });
 
@@ -863,24 +1085,105 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       try {
         confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
       } catch (e) { }
-    } else {
-      playSound(false);
-      recordOutcome(false);
+
+      const tNext = setTimeout(() => {
+        handleNext();
+      }, 2000);
+      submitTimersRef.current.push(tNext);
+      return;
     }
 
-    setTimeout(() => {
+    playSound(false);
+    recordOutcome(false);
+
+    // Trường hợp có ý sai:
+    // 1. Hiện xanh/đỏ tại vị trí học sinh vừa ghép trong ~1 giây
+    // 2. Sau đó bay mượt (FLIP) các thẻ về đúng ô trống tương ứng, trả thẻ gây nhiễu về khung dưới
+    const snapshotSlots = { ...sentenceSlots };
+
+    const tMove = setTimeout(() => {
+      const currentPool = [...pool];
+      const usedPoolIds = new Set();
+      const correctedSlots = {};
+      const userCorrectSlotIds = [];
+      const autoMovedSlotIds = [];
+
+      // Ghi nhận các thẻ từng bị học sinh đặt vào ô trống nhưng bị sai (để đánh dấu nếu nó là từ gây nhiễu bay về dưới)
+      const previouslyPlacedPoolIds = new Set(Object.values(snapshotSlots).filter(Boolean));
+
+      // Lượt 1: Giữ nguyên đúng thẻ ở các ô học sinh đã tự làm ĐÚNG
+      sentences.forEach(s => {
+        const slotVal = snapshotSlots[s.id];
+        if (!slotVal) return;
+        const itemObj = currentPool.find(p => p.id === slotVal);
+        const userText = String(itemObj?.text || slotVal).trim().toLowerCase();
+        const expectedText = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim().toLowerCase();
+        if (userText && userText === expectedText) {
+          const chosenId = itemObj ? itemObj.id : slotVal;
+          correctedSlots[s.id] = chosenId;
+          usedPoolIds.add(chosenId);
+          userCorrectSlotIds.push(s.id);
+        }
+      });
+
+      // Lượt 2: Đưa thẻ đúng (từ ô bị đặt nhầm hoặc từ khung dưới) bay về các ô còn sai / bỏ trống
+      sentences.forEach(s => {
+        if (userCorrectSlotIds.includes(s.id)) return;
+        const expectedRaw = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim();
+        const expectedNorm = expectedRaw.toLowerCase();
+
+        let targetItem = currentPool.find(
+          p => !usedPoolIds.has(p.id) && (p.text.trim().toLowerCase() === expectedNorm || String(p.id).trim().toLowerCase() === expectedNorm)
+        );
+
+        if (!targetItem && expectedRaw) {
+          targetItem = { id: `auto-slot-${s.id}`, text: expectedRaw };
+          currentPool.push(targetItem);
+        }
+
+        if (targetItem) {
+          correctedSlots[s.id] = targetItem.id;
+          usedPoolIds.add(targetItem.id);
+          autoMovedSlotIds.push(s.id);
+        }
+      });
+
+      // Các thẻ còn dư (từ gây nhiễu) nằm ở khung từ khóa bên dưới
+      const remainingPool = currentPool.filter(p => !usedPoolIds.has(p.id));
+      const returnedDistractorIds = remainingPool
+        .filter(p => previouslyPlacedPoolIds.has(p.id))
+        .map(p => p.id);
+
+      captureFlipPositions();
+      setIsAnimatingAutoCorrect(true);
+      setSentenceSlots(correctedSlots);
+      setAvailableDropItems(remainingPool);
+      setAutoCorrectionState({
+        type: 'drag_drop',
+        userCorrectSlotIds,
+        autoMovedSlotIds,
+        returnedDistractorIds
+      });
+
+      const tEndAnim = setTimeout(() => {
+        setIsAnimatingAutoCorrect(false);
+      }, 750);
+      submitTimersRef.current.push(tEndAnim);
+    }, 1000);
+
+    // Sau khi bay xong (~680ms), giữ thêm ~1.8 giây để học sinh quan sát đáp án đúng rồi chuyển câu
+    const tNext = setTimeout(() => {
       handleNext();
-    }, 2000);
+    }, 3480);
+
+    submitTimersRef.current.push(tMove, tNext);
   };
 
   const handleRemoveFromSlot = (slotId) => {
     if (answeredState) return;
     const itemId = sentenceSlots[slotId];
     if (!itemId) return;
-    const normalizedAll = (currentQ.draggableItems || []).map((d, idx) => {
-      if (typeof d === 'string') return { id: d, text: d };
-      return { id: d.id || d.text || `drop-${idx}`, text: d.text || d.id || String(d) };
-    });
+    const normalizedAll = getNormalizedDragDropPool(currentQ);
     const itemObj = normalizedAll.find(d => (d.id || d.text) === itemId) || { id: itemId, text: itemId };
     setAvailableDropItems(prev => [...prev, itemObj]);
     setSentenceSlots(prev => {
@@ -1613,7 +1916,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#220720] text-white flex flex-col justify-between select-none overflow-hidden font-sans">
+    <div ref={examRootRef} className="fixed inset-0 z-50 bg-[#220720] text-white flex flex-col justify-between select-none overflow-hidden font-sans">
 
       {/* 1. THANH TOPBAR (HOÀN TOÀN TRONG SUỐT, KHÔNG GÂY TỐI NỀN - TỐI ƯU MOBILE) */}
       <header className="h-12 sm:h-14 px-3 sm:px-4 bg-transparent border-b border-white/5 flex items-center justify-between shrink-0 z-20">
@@ -2000,19 +2303,19 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         handleDropIntoCategory(cat.id, selectedCategorizeItem);
                       }
                     }}
-                    className={`bg-[#240520] border-2 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl min-h-[160px] sm:min-h-[220px] transition-all ${isHighlight
+                    className={`bg-[#240520] border-2 rounded-2xl sm:rounded-3xl flex flex-col ${isAnimatingAutoCorrect ? 'overflow-visible' : 'overflow-hidden'} shadow-2xl min-h-[160px] sm:min-h-[220px] transition-all ${isHighlight
                       ? 'border-[#d82a7a] ring-2 ring-[#d82a7a]/60 cursor-pointer scale-[1.01]'
                       : 'border-white/15'
                       }`}
                   >
-                    <div className={`px-3 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-base font-black text-white shadow-md truncate flex items-center justify-between ${catStyle.header}`}>
+                    <div className={`px-3 sm:px-5 py-2.5 sm:py-3 rounded-t-2xl sm:rounded-t-3xl text-xs sm:text-base font-black text-white shadow-md truncate flex items-center justify-between ${catStyle.header}`}>
                       <span className="truncate">{catName}</span>
                       <span className="text-[10px] sm:text-xs bg-black/30 px-1.5 py-0.5 rounded-full font-bold shrink-0 ml-1">
                         {assigned.length}
                       </span>
                     </div>
 
-                    <div className="flex-1 p-2 sm:p-3 overflow-y-auto space-y-2">
+                    <div className={`flex-1 p-2 sm:p-3 ${isAnimatingAutoCorrect ? 'overflow-visible' : 'overflow-y-auto'} space-y-2`}>
                       {assigned.length === 0 ? (
                         <div className={`h-full min-h-[80px] border border-dashed rounded-xl flex items-center justify-center p-2 text-center text-[11px] sm:text-xs transition-colors ${isHighlight ? 'border-[#d82a7a] text-pink-300 font-bold bg-[#d82a7a]/10' : 'border-white/10 text-white/30'
                           }`}>
@@ -2028,27 +2331,40 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             (originalItem.categoryId || originalItem.targetCategory) === cat.id &&
                             !distractorTexts.includes(item.text?.trim().toLowerCase())
                           );
+                          const isAutoMoved = Boolean(
+                            autoCorrectionState?.type === 'categorize' &&
+                            autoCorrectionState.autoMovedIds?.includes(item.id)
+                          );
 
                           return (
                             <div
                               key={item.id}
+                              data-flip-id={`cat-item-${item.id}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (!answeredState) {
                                   handleReturnToOptions(cat.id, item);
                                 }
                               }}
-                              title={answeredState ? (isItemCorrect ? 'Đáp án đúng' : 'Đáp án sai') : 'Bấm vào để bỏ ra ngoài'}
+                              title={
+                                answeredState
+                                  ? (isAutoMoved ? 'Đã tự động di chuyển về cột đúng' : (isItemCorrect ? 'Đáp án đúng' : 'Đáp án sai'))
+                                  : 'Bấm vào để bỏ ra ngoài'
+                              }
                               className={`p-2 sm:p-2.5 rounded-xl shadow-md transition-all flex items-center justify-between text-xs sm:text-sm font-bold leading-snug border ${answeredState
-                                ? isItemCorrect
-                                  ? 'bg-[#1cb059] text-white border-emerald-400 shadow-emerald-900/40 ring-1 ring-emerald-300'
-                                  : 'bg-[#e53e3e] text-white border-rose-400 shadow-rose-900/40 ring-1 ring-rose-300'
+                                ? isAutoMoved
+                                  ? 'bg-[#f59e0b] text-white border-amber-200 shadow-lg shadow-amber-950/40 ring-2 ring-amber-300/80'
+                                  : isItemCorrect
+                                    ? 'bg-[#1cb059] text-white border-emerald-400 shadow-emerald-900/40 ring-1 ring-emerald-300'
+                                    : 'bg-[#e53e3e] text-white border-rose-400 shadow-rose-900/40 ring-1 ring-rose-300'
                                 : 'bg-white text-slate-900 border-slate-200 hover:bg-rose-50 cursor-pointer'
                                 }`}
                             >
                               <span className="break-words whitespace-pre-wrap leading-snug pr-1.5 flex-1 text-left">{item.text}</span>
                               {answeredState ? (
-                                isItemCorrect ? (
+                                isAutoMoved ? (
+                                  <RotateCcw className="w-4 h-4 text-white stroke-[2.75] shrink-0" />
+                                ) : isItemCorrect ? (
                                   <Check className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
                                 ) : (
                                   <X className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
@@ -2067,12 +2383,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
             </div>
 
             {/* Khung chứa các mục cần phân loại (Options) */}
-            <div className="bg-[#230620] border-2 border-white/15 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+            <div className={`bg-[#230620] border-2 border-white/15 rounded-2xl sm:rounded-3xl flex flex-col ${isAnimatingAutoCorrect ? 'overflow-visible' : 'overflow-hidden'} shadow-2xl`}>
               <div className="px-4 py-2.5 sm:px-5 sm:py-3 border-b border-white/10 text-xs sm:text-sm font-black text-slate-200 flex items-center justify-between">
                 <span>Mục cần phân loại ({unassignedItems.length})</span>
               </div>
 
-              <div className="p-2.5 sm:p-3.5 overflow-y-auto max-h-[220px]">
+              <div className={`p-2.5 sm:p-3.5 ${isAnimatingAutoCorrect ? 'overflow-visible' : 'overflow-y-auto max-h-[220px]'}`}>
                 {unassignedItems.length === 0 ? (
                   <div className="text-center py-4 text-emerald-400 text-xs font-bold flex items-center justify-center gap-1.5">
                     <Check className="w-4 h-4" /> Đã xếp xong tất cả các mục!
@@ -2081,9 +2397,14 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     {unassignedItems.map(item => {
                       const isSelected = selectedCategorizeItem?.id === item.id;
+                      const isReturnedDistractor = Boolean(
+                        autoCorrectionState?.type === 'categorize' &&
+                        autoCorrectionState.returnedDistractorIds?.includes(item.id)
+                      );
                       return (
                         <div
                           key={item.id}
+                          data-flip-id={`cat-item-${item.id}`}
                           draggable={!answeredState}
                           onDragStart={() => !answeredState && setDraggedItem(item)}
                           onClick={() => {
@@ -2092,7 +2413,9 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             }
                           }}
                           className={`p-2.5 sm:p-3 rounded-xl shadow-lg transition-all flex items-center gap-2.5 border ${answeredState
-                            ? 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
+                            ? isReturnedDistractor
+                              ? 'bg-amber-50/95 text-amber-950 border-2 border-amber-400 shadow-amber-900/30 cursor-not-allowed'
+                              : 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
                             : isSelected
                               ? 'bg-pink-50 border-2 border-[#d82a7a] ring-2 ring-[#d82a7a]/60 text-[#d82a7a] scale-[1.01] cursor-pointer'
                               : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50 cursor-pointer'
@@ -2132,18 +2455,20 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               <div className="space-y-4 pt-2">
                 {(currentQ.sentences || []).map((sent) => {
                   const droppedItemId = sentenceSlots[sent.id];
+                  const normalizedPool = getNormalizedDragDropPool(currentQ);
                   // Lấy thông tin từ khóa đã điền
                   const droppedItemObj = droppedItemId ? (
-                    (currentQ.draggableItems || []).map((d, idx) => {
-                      if (typeof d === 'string') return { id: d, text: d };
-                      return { id: d.id || d.text || `drop-${idx}`, text: d.text || d.id || String(d) };
-                    }).find(d => (d.id || d.text) === droppedItemId) || { id: droppedItemId, text: droppedItemId }
+                    normalizedPool.find(d => (d.id || d.text) === droppedItemId) || { id: droppedItemId, text: droppedItemId }
                   ) : null;
 
                   const userWord = droppedItemObj?.text || droppedItemId || '';
                   const correctWord = sent.correctWord || sent.correctItemId || sent.correctAnswer || '';
                   const isSlotCorrect = Boolean(
                     userWord && String(userWord).trim().toLowerCase() === String(correctWord).trim().toLowerCase()
+                  );
+                  const isAutoMovedSlot = Boolean(
+                    autoCorrectionState?.type === 'drag_drop' &&
+                    autoCorrectionState.autoMovedSlotIds?.includes(sent.id)
                   );
 
                   const hasSuffix = Boolean(sent.suffix && String(sent.suffix).trim().length > 0);
@@ -2160,16 +2485,14 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         </span>
                       )}
                       <div
+                        data-flip-id={droppedItemObj ? `dd-item-${droppedItemObj.id}` : undefined}
                         onDragOver={(e) => !answeredState && e.preventDefault()}
                         onDrop={(e) => {
                           if (answeredState) return;
                           e.preventDefault();
                           const draggedId = e.dataTransfer.getData('text/plain');
                           const dropItem = draggedItem
-                            || (draggedId ? (currentQ.draggableItems || []).find(d => {
-                              const id = typeof d === 'string' ? d : (d.id || d.text);
-                              return id === draggedId;
-                            }) : null);
+                            || (draggedId ? normalizedPool.find(d => d.id === draggedId || d.text === draggedId) : null);
                           if (dropItem) {
                             handleDropIntoSlot(sent.id, typeof dropItem === 'string' ? { id: dropItem, text: dropItem } : dropItem);
                           }
@@ -2182,14 +2505,21 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             handleDropIntoSlot(sent.id, selectedDropItem);
                           }
                         }}
+                        title={
+                          answeredState && droppedItemObj
+                            ? (isAutoMovedSlot ? 'Đã tự động di chuyển về ô đúng' : (isSlotCorrect ? 'Đáp án đúng' : 'Đáp án sai'))
+                            : undefined
+                        }
                         className={`${!hasSuffix
                           ? 'w-full sm:flex-1 min-w-[180px]'
                           : 'w-auto min-w-[150px] sm:min-w-[200px] max-w-full'
                           } min-h-[44px] sm:min-h-[48px] h-auto py-2.5 sm:py-3 px-3.5 sm:px-4 rounded-xl border-2 flex items-center justify-center transition-all ${answeredState
                             ? droppedItemObj
-                              ? isSlotCorrect
-                                ? 'bg-[#1cb059] text-white border-emerald-400 font-bold shadow-xl shadow-emerald-900/40 ring-1 ring-emerald-300'
-                                : 'bg-[#e53e3e] text-white border-rose-400 font-bold shadow-xl shadow-rose-900/40 ring-1 ring-rose-300'
+                              ? isAutoMovedSlot
+                                ? 'bg-[#f59e0b] text-white border-amber-200 font-bold shadow-xl shadow-amber-950/40 ring-2 ring-amber-300/80'
+                                : isSlotCorrect
+                                  ? 'bg-[#1cb059] text-white border-emerald-400 font-bold shadow-xl shadow-emerald-900/40 ring-1 ring-emerald-300'
+                                  : 'bg-[#e53e3e] text-white border-rose-400 font-bold shadow-xl shadow-rose-900/40 ring-1 ring-rose-300'
                               : 'bg-rose-950/40 text-rose-300 border-dashed border-rose-500 font-mono text-xs'
                             : droppedItemObj
                               ? 'bg-white text-slate-900 border-white font-bold shadow-xl cursor-pointer'
@@ -2204,7 +2534,9 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                               {droppedItemObj.text}
                             </span>
                             {answeredState ? (
-                              isSlotCorrect ? (
+                              isAutoMovedSlot ? (
+                                <RotateCcw className="w-4 h-4 text-white stroke-[2.75] shrink-0" />
+                              ) : isSlotCorrect ? (
                                 <Check className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
                               ) : (
                                 <X className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
@@ -2244,9 +2576,14 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 ) : (
                   availableDropItems.map((item, idx) => {
                     const isSelected = selectedDropItem?.id === item.id;
+                    const isReturnedDistractor = Boolean(
+                      autoCorrectionState?.type === 'drag_drop' &&
+                      autoCorrectionState.returnedDistractorIds?.includes(item.id)
+                    );
                     return (
                       <div
                         key={item.id || idx}
+                        data-flip-id={`dd-item-${item.id}`}
                         draggable={!answeredState}
                         onDragStart={(e) => {
                           if (answeredState) return;
@@ -2268,7 +2605,9 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                           }
                         }}
                         className={`max-w-full px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl shadow-xl border font-bold text-xs sm:text-sm transition-all flex items-center gap-2 active:scale-95 ${answeredState
-                          ? 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
+                          ? isReturnedDistractor
+                            ? 'bg-amber-50/95 text-amber-950 border-2 border-amber-400 shadow-amber-900/30 cursor-not-allowed'
+                            : 'bg-white/80 text-slate-700 border-slate-300 opacity-60 cursor-not-allowed'
                           : isSelected
                             ? 'bg-[#d82a7a] text-white border-white ring-2 ring-white shadow-2xl scale-105 cursor-pointer'
                             : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-100 hover:scale-[1.02] cursor-pointer'
