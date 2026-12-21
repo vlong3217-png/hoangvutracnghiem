@@ -148,7 +148,7 @@ export default function ClassList({ onSelectClass }) {
 
   // Xử lý xóa lớp học
   const handleDeleteClass = async (classId, className) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa lớp "${className}" và toàn bộ danh sách sinh viên trong lớp này?`)) {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa lớp "${className}" và toàn bộ danh sách người học trong lớp này?`)) {
       return;
     }
 
@@ -204,7 +204,7 @@ export default function ClassList({ onSelectClass }) {
   // Tải file Excel mẫu
   const handleDownloadExcelTemplate = () => {
     const wsData = [
-      ['Mã sinh viên', 'Họ và tên', 'Ngày tháng năm sinh'],
+      ['Tài khoản', 'Họ và tên', 'Ngày tháng năm sinh'],
       ['23IT001', 'Nguyễn Văn An', '15/08/2004'],
       ['23IT002', 'Trần Thị Bình', '20/11/2004'],
       ['23IT003', 'Lê Hoàng Cường', '05/03/2004'],
@@ -217,8 +217,8 @@ export default function ClassList({ onSelectClass }) {
     ws['!cols'] = [{ wch: 18 }, { wch: 26 }, { wch: 22 }];
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'DanhSachSinhVien');
-    XLSX.writeFile(wb, 'Mau_Danh_Sach_Sinh_Vien.xlsx');
+    XLSX.utils.book_append_sheet(wb, ws, 'DanhSachNguoiHoc');
+    XLSX.writeFile(wb, 'Mau_Danh_Sach_Nguoi_Hoc.xlsx');
   };
 
   // Định dạng ngày tháng từ ô Excel (hỗ trợ số serial date hoặc text chuỗi)
@@ -268,10 +268,10 @@ export default function ClassList({ onSelectClass }) {
         const row = rawData[r];
         for (let c = 0; c < row.length; c++) {
           const cellStr = String(row[c]).toLowerCase().trim();
-          if (cellStr.includes('mã') || cellStr.includes('mssv') || cellStr.includes('student') || cellStr.includes('code') || cellStr.includes('masv')) {
+          if (cellStr.includes('tài khoản') || cellStr.includes('mã') || cellStr.includes('mssv') || cellStr.includes('student') || cellStr.includes('code') || cellStr.includes('masv')) {
             codeCol = c;
           }
-          if (cellStr.includes('họ') || cellStr.includes('tên') || cellStr.includes('name') || cellStr.includes('sinh viên')) {
+          if (cellStr.includes('họ') || cellStr.includes('tên') || cellStr.includes('name') || cellStr.includes('người học') || cellStr.includes('sinh viên')) {
             nameCol = c;
           }
           if (cellStr.includes('ngày') || cellStr.includes('sinh') || cellStr.includes('dob') || cellStr.includes('birth')) {
@@ -293,7 +293,7 @@ export default function ClassList({ onSelectClass }) {
         const row0 = rawData[0];
         if (row0 && isNaN(row0[0]) && String(row0[0]).length > 0 && String(row0[1]).length > 0) {
           const firstVal = String(row0[0]).toLowerCase();
-          if (firstVal.includes('mã') || firstVal.includes('họ') || firstVal.includes('stt')) {
+          if (firstVal.includes('tài khoản') || firstVal.includes('mã') || firstVal.includes('họ') || firstVal.includes('stt')) {
             startRow = 1;
           }
         }
@@ -310,10 +310,10 @@ export default function ClassList({ onSelectClass }) {
 
         // Bỏ qua dòng trống hoặc dòng chỉ có STT
         if (!nameVal && !codeVal) continue;
-        if (nameVal.toLowerCase().includes('họ và tên') || codeVal.toLowerCase().includes('mã sinh viên')) continue;
+        if (nameVal.toLowerCase().includes('họ và tên') || codeVal.toLowerCase().includes('mã sinh viên') || codeVal.toLowerCase() === 'tài khoản') continue;
 
         extracted.push({
-          student_code: codeVal || `SV-${Date.now().toString().slice(-4)}${r}`,
+          student_code: codeVal || `TK-${Date.now().toString().slice(-4)}${r}`,
           name: nameVal || codeVal,
           birth_date: dobVal || '---',
           email: `${codeVal.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.edu.vn`
@@ -321,7 +321,7 @@ export default function ClassList({ onSelectClass }) {
       }
 
       if (extracted.length === 0) {
-        throw new Error('Không trích xuất được sinh viên nào từ tệp. Vui lòng kiểm tra lại định dạng tệp Excel.');
+        throw new Error('Không trích xuất được người học nào từ tệp. Vui lòng kiểm tra lại định dạng tệp Excel.');
       }
 
       setParsedStudents(extracted);
@@ -345,7 +345,7 @@ export default function ClassList({ onSelectClass }) {
     }
 
     if (parsedStudents.length === 0) {
-      alert('Chưa có danh sách sinh viên nào được phân tích từ Excel!');
+      alert('Chưa có danh sách người học nào được phân tích từ Excel!');
       return;
     }
 
@@ -353,7 +353,7 @@ export default function ClassList({ onSelectClass }) {
       setIsSubmitting(true);
       const createRes = await createClassApi({
         name: excelNewClassName.trim(),
-        description: `Tạo từ tệp Excel: ${excelFileName} (${parsedStudents.length} sinh viên)`,
+        description: `Tạo từ tệp Excel: ${excelFileName} (${parsedStudents.length} người học)`,
         color: colorPalette[Math.floor(Math.random() * colorPalette.length)].value,
         students: parsedStudents
       });
@@ -364,7 +364,7 @@ export default function ClassList({ onSelectClass }) {
         setExcelFileName('');
         setExcelNewClassName('');
         await loadClasses();
-        alert(`🎉 Đã tạo lớp "${excelNewClassName}" và nhập thành công ${parsedStudents.length} sinh viên vào CSDL Neon!`);
+        alert(`🎉 Đã tạo lớp "${excelNewClassName}" và nhập thành công ${parsedStudents.length} người học!`);
       } else {
         throw new Error(createRes.message || 'Lỗi khi tạo lớp mới từ Excel');
       }
@@ -385,7 +385,7 @@ export default function ClassList({ onSelectClass }) {
     <div className="flex-1 flex flex-row min-h-screen bg-white text-slate-800 font-sans">
       {/* 1. THANH PHỤ (SUB-SIDEBAR) BÊN TRÁI: HỌC SINH -> CÁC LỚP HỌC */}
       <aside className="hidden lg:flex w-52 h-screen sticky top-0 self-start border-r border-slate-200 bg-white flex-col py-5 px-3 shrink-0 select-none">
-        <h2 className="text-sm font-bold text-slate-900 px-3 mb-3">Học sinh</h2>
+        <h2 className="text-sm font-bold text-slate-900 px-3 mb-3">Người học</h2>
         <nav className="space-y-1">
           <button 
             className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-900 transition-colors"
@@ -465,7 +465,7 @@ export default function ClassList({ onSelectClass }) {
                       <FileSpreadsheet className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
                       <div>
                         <div className="font-bold text-slate-900 group-hover:text-emerald-700">Nhập từ tệp Excel (.xlsx, .csv)</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">Mã SV - Họ và tên - Ngày sinh</div>
+                        <div className="text-[11px] text-slate-400 mt-0.5">Tài khoản - Họ và tên - Ngày sinh</div>
                       </div>
                     </button>
                   </div>
@@ -496,7 +496,7 @@ export default function ClassList({ onSelectClass }) {
             </div>
             <h3 className="text-sm font-bold text-slate-800">Không tìm thấy lớp học nào</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-sm">
-              {searchQuery ? 'Không có lớp học nào khớp với từ khóa tìm kiếm.' : 'Bắt đầu bằng cách tạo một lớp học mới hoặc nhập sinh viên từ tệp Excel.'}
+              {searchQuery ? 'Không có lớp học nào khớp với từ khóa tìm kiếm.' : 'Bắt đầu bằng cách tạo một lớp học mới hoặc nhập danh sách người học từ tệp Excel.'}
             </p>
             {!searchQuery && (
               <button
@@ -589,7 +589,7 @@ export default function ClassList({ onSelectClass }) {
                   {/* Thanh dưới cùng: Thêm học sinh để có được thông tin chi tiết về cấp lớp */}
                   <div className="mt-auto border-t border-slate-100 px-4 py-2.5 flex items-center gap-2 text-[11px] text-slate-500 group-hover:text-slate-700 bg-slate-50/40">
                     <UserPlus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="truncate">Thêm học sinh để có được thông tin chi tiết về cấp lớp</span>
+                    <span className="truncate">Thêm người học vào lớp để quản lý danh sách</span>
                   </div>
                 </div>
               );
@@ -610,7 +610,7 @@ export default function ClassList({ onSelectClass }) {
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">Tạo lớp học mới từ tệp Excel</h2>
-                  <p className="text-[11px] text-slate-500">Định dạng chuẩn 3 cột: Mã sinh viên - Họ và tên - Ngày tháng năm sinh</p>
+                  <p className="text-[11px] text-slate-500">Định dạng chuẩn 3 cột: Tài khoản - Họ và tên - Ngày tháng năm sinh</p>
                 </div>
               </div>
               <button 
@@ -675,7 +675,7 @@ export default function ClassList({ onSelectClass }) {
                     {excelFileName ? `Đã chọn: ${excelFileName}` : 'Nhấp để tải lên tệp Excel hoặc kéo thả vào đây'}
                   </p>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Hỗ trợ tệp .xlsx, .xls, .csv có cột: Mã sinh viên - Họ và tên - Ngày tháng năm sinh
+                    Hỗ trợ tệp .xlsx, .xls, .csv có cột: Tài khoản - Họ và tên - Ngày tháng năm sinh
                   </p>
                 </div>
               </div>
@@ -699,7 +699,7 @@ export default function ClassList({ onSelectClass }) {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <Check className="w-4 h-4 text-emerald-600" />
-                      <span>Xem trước danh sách ({parsedStudents.length} sinh viên hợp lệ):</span>
+                      <span>Xem trước danh sách ({parsedStudents.length} người học hợp lệ):</span>
                     </span>
                     <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-100 px-2 py-0.5 rounded-full">
                       Sẵn sàng nhập
@@ -711,7 +711,7 @@ export default function ClassList({ onSelectClass }) {
                       <thead className="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase sticky top-0 border-b border-slate-200">
                         <tr>
                           <th className="px-3 py-2 w-10 text-center">STT</th>
-                          <th className="px-3 py-2">Mã SV</th>
+                          <th className="px-3 py-2">Tài khoản</th>
                           <th className="px-3 py-2">Họ và tên</th>
                           <th className="px-3 py-2">Ngày tháng năm sinh</th>
                         </tr>
@@ -750,7 +750,7 @@ export default function ClassList({ onSelectClass }) {
                 {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>
                   {parsedStudents.length > 0 
-                    ? `Tạo lớp và Nhập ${parsedStudents.length} sinh viên`
+                    ? `Tạo lớp và Nhập ${parsedStudents.length} người học`
                     : 'Chọn tệp Excel để nhập'}
                 </span>
               </button>

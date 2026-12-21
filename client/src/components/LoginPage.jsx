@@ -237,7 +237,7 @@ export default function LoginPage({ onLogin, registeredUsers }) {
              u.password === cleanPass
       );
       if (!found) {
-        setError(res.message || 'Mã sinh viên hoặc mật khẩu không chính xác!');
+        setError(res.message || 'Tài khoản hoặc mật khẩu không chính xác!');
         return;
       }
       onLogin(found);
@@ -248,7 +248,7 @@ export default function LoginPage({ onLogin, registeredUsers }) {
     }
     onLogin({
       ...res.user,
-      roleName: res.user.role === 'admin' ? 'Admin' : 'Sinh viên'
+      roleName: res.user.role === 'admin' ? 'Admin' : 'Người học'
     });
   };
   return (
@@ -340,7 +340,7 @@ export default function LoginPage({ onLogin, registeredUsers }) {
             <div className="flex items-center gap-3">
               <div className="flex-1 h-px bg-slate-200"></div>
               <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
-                hoặc đăng nhập Sinh viên
+                hoặc đăng nhập người học
               </span>
               <div className="flex-1 h-px bg-slate-200"></div>
             </div>

@@ -94,7 +94,7 @@ export default async function handler(req, res) {
       const cleanPassword = (password || '').toString().trim();
 
       if (!cleanLogin || !cleanPassword) {
-        return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ mã sinh viên/tài khoản và mật khẩu!' });
+        return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ tài khoản và mật khẩu!' });
       }
 
       // 1.1 Kiểm tra đăng nhập sinh viên trong bảng class_students theo mã SV hoặc email
@@ -122,13 +122,13 @@ export default async function handler(req, res) {
               class_id: stu.class_id,
               class_name: stu.class_name,
               role: 'student',
-              roleName: 'Sinh viên'
+              roleName: 'Người học'
             }
           });
         } else {
           return res.status(401).json({ 
             success: false, 
-            message: 'Mật khẩu (ngày tháng năm sinh) không chính xác! Ví dụ: 05012006 hoặc 05/01/2006' 
+            message: 'Mật khẩu không chính xác! Ví dụ: 05012006 hoặc 05/01/2006' 
           });
         }
       }
@@ -156,7 +156,7 @@ export default async function handler(req, res) {
         });
       }
 
-      return res.status(401).json({ success: false, message: 'Mã sinh viên hoặc tài khoản không tồn tại trên hệ thống!' });
+      return res.status(401).json({ success: false, message: 'Tài khoản không tồn tại trên hệ thống!' });
     }
 
     // 2. ĐĂNG KÝ (KHÓA CỨNG: CHỈ CHO PHÉP TẠO TÀI KHOẢN STUDENT)

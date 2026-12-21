@@ -32,18 +32,19 @@ import { fetchExamById, fetchClasses, updateExamApi } from '../services/api';
 const getQuestionTypeName = (type) => {
   switch (type) {
     case 'multiple':
-      return 'Chọn nhiều đáp án đúng';
+      return 'Chọn nhiều đáp án';
     case 'true_false':
     case 'true_false_multi':
       return 'Đoạn văn';
     case 'categorize':
-      return 'Phân loại vào cột';
+      return 'Phân loại cột';
     case 'drag_drop':
-      return 'Kéo thả khớp câu / Ghép nối';
+      return 'Ghép nối';
     case 'short_answer':
-      return 'Điền từ / Trả lời ngắn';
+    case 'fill_blank':
+      return 'Trả lời ngắn';
     case 'essay':
-      return 'Tự luận (Chấm điểm AI)';
+      return 'Tự luận';
     case 'single':
     default:
       return 'Chọn 1 đáp án';
@@ -127,11 +128,11 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
           onUpdateExam(updatedExam);
         }
       } else {
-        alert('Không thể lưu phân công bài thi. Vui lòng thử lại!');
+        alert('Không thể lưu phân công bài kiểm tra. Vui lòng thử lại!');
       }
     } catch (err) {
       console.error('Lỗi giao bài:', err);
-      alert('Lỗi kết nối khi giao bài thi.');
+      alert('Lỗi kết nối khi giao bài kiểm tra.');
     } finally {
       setIsSavingAssign(false);
     }
@@ -155,18 +156,18 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
           onUpdateExam(updatedExam);
         }
       } else {
-        alert('Không thể lưu giao bài cho tất cả lớp. Vui lòng thử lại!');
+        alert('Không thể lưu giao bài kiểm tra cho tất cả lớp. Vui lòng thử lại!');
       }
     } catch (err) {
       console.error('Lỗi giao bài cho tất cả:', err);
-      alert('Lỗi kết nối khi giao bài cho tất cả lớp.');
+      alert('Lỗi kết nối khi giao bài kiểm tra cho tất cả lớp.');
     } finally {
       setIsSavingAssign(false);
     }
   };
 
   const handleUnassignAll = async () => {
-    if (!window.confirm('Bạn có chắc chắn muốn hủy giao bài thi này cho toàn bộ các lớp? Sinh viên các lớp sẽ không còn nhìn thấy bài thi này.')) {
+    if (!window.confirm('Bạn có chắc chắn muốn hủy giao bài kiểm tra này cho toàn bộ các lớp? Người học ở các lớp sẽ không còn nhìn thấy bài kiểm tra này.')) {
       return;
     }
 
@@ -320,7 +321,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
   }, [exam]);
 
   const handleSaveSettings = async () => {
-    setIsProcessingAction('Đang lưu cài đặt bài thi...');
+    setIsProcessingAction('Đang lưu cài đặt bài kiểm tra...');
     try {
       const updated = {
         ...exam,
@@ -355,7 +356,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
         ...exam,
         title: tempTitle.trim()
       };
-      setIsProcessingAction('Đang cập nhật tên đề thi...');
+      setIsProcessingAction('Đang cập nhật tên bài kiểm tra...');
       try {
         setInternalExam(prev => ({ ...prev, title: tempTitle.trim() }));
         if (onUpdateExam) {
@@ -381,7 +382,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
       onAddExam(duplicatedExam);
       setCopiedSuccess(true);
       setTimeout(() => setCopiedSuccess(false), 2500);
-      alert(`Đã sao chép thành công thành đề thi mới: "${duplicatedExam.title}"! Bạn có thể xem trong danh sách đề thi.`);
+      alert(`Đã sao chép thành công thành bài kiểm tra mới: "${duplicatedExam.title}"! Bạn có thể xem trong danh sách bài kiểm tra.`);
     }
   };
 
@@ -508,7 +509,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
 
   const handleDeleteQuestion = async (qId) => {
     if (questions.length <= 1) {
-      alert("Đề thi cần có ít nhất 1 câu hỏi!");
+      alert("Bài kiểm tra cần có ít nhất 1 câu hỏi!");
       return;
     }
     if (window.confirm("Bạn có chắc chắn muốn xóa câu hỏi này?")) {
@@ -590,14 +591,14 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                 <h1 
                   onClick={() => setIsEditingTitle(true)}
                   className="text-xl md:text-2xl font-bold text-slate-900 leading-snug cursor-pointer hover:text-[#d82a7a] transition-colors"
-                  title="Bấm vào để đổi tên đề thi"
+                  title="Bấm vào để đổi tên bài kiểm tra"
                 >
                   {exam.title}
                 </h1>
                 <button 
                   onClick={() => setIsEditingTitle(true)}
                   className="opacity-60 hover:opacity-100 p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-[#d82a7a] transition-all cursor-pointer"
-                  title="Sửa tên đề thi"
+                  title="Sửa tên bài kiểm tra"
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
@@ -662,7 +663,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100 hover:border-emerald-400'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-slate-400'
             }`}
-            title="Giao bài thi này cho các lớp học"
+            title="Giao bài kiểm tra này cho các lớp học"
           >
             <Users className="w-3.5 h-3.5" />
             <span>
@@ -688,27 +689,27 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
           <button 
             onClick={() => navigate(`/manage/edit/${exam.id}`)}
             className="px-3.5 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-            title="Mở trang chỉnh sửa và thêm các dạng câu hỏi mới cho đề thi"
+            title="Mở trang chỉnh sửa và thêm các dạng câu hỏi mới cho bài kiểm tra"
           >
             <Edit3 className="w-3.5 h-3.5 text-slate-500" />
             <span>Chỉnh sửa</span>
           </button>
 
-          {/* Nút Cài đặt bài thi */}
+          {/* Nút Cài đặt bài kiểm tra */}
           <button 
             onClick={() => setShowSettingsModal(true)}
             className="px-3.5 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-            title="Mở cài đặt bài thi (Đảo câu hỏi, Đảo đáp án, Thời gian)"
+            title="Mở cài đặt bài kiểm tra (Đảo câu hỏi, Đảo đáp án, Làm lại câu sai, Thời gian)"
           >
             <Settings className="w-3.5 h-3.5 text-slate-500" />
             <span>Cài đặt</span>
           </button>
 
-          {/* Nút Sao chép đề thi mới */}
+          {/* Nút Sao chép bài kiểm tra mới */}
           <button 
             onClick={handleDuplicateExam}
             className="px-3.5 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-            title="Tạo đề thi mới bằng cách sao chép từ đề thi này"
+            title="Tạo bài kiểm tra mới bằng cách sao chép từ bài kiểm tra này"
           >
             <Copy className="w-3.5 h-3.5 text-slate-500" />
             <span>{copiedSuccess ? 'Đã sao chép!' : 'Sao chép'}</span>
@@ -1021,14 +1022,14 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
 
       </div>
 
-      {/* MODAL CÀI ĐẶT BÀI THI */}
+      {/* MODAL CÀI ĐẶT BÀI KIỂM TRA */}
       {showSettingsModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in-95 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Settings className="w-4 h-4 text-[#d82a7a]" />
-                Cài đặt bài thi
+                Cài đặt bài kiểm tra
               </h3>
               <button onClick={() => setShowSettingsModal(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                 <X className="w-4 h-4" />
@@ -1068,10 +1069,10 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                 />
               </div>
 
-              {/* TÙY CHỌN BÀI THI */}
+              {/* TÙY CHỌN BÀI KIỂM TRA */}
               <div className="pt-2 border-t border-slate-100 space-y-2.5">
                 <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  Tùy chọn bài thi
+                  Tùy chọn bài kiểm tra
                 </div>
 
                 {/* 1. Đảo câu hỏi */}
@@ -1082,7 +1083,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                       <span>Đảo câu hỏi</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      Xáo trộn ngẫu nhiên thứ tự các câu hỏi mỗi khi thí sinh làm bài
+                      Xáo trộn ngẫu nhiên thứ tự các câu hỏi mỗi khi người học làm bài
                     </div>
                   </div>
                   <button
@@ -1134,7 +1135,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                       <span>Làm lại câu sai</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      Học sinh làm hết lượt đầu sẽ tự động làm lại tối đa 1 lần các câu trả lời sai
+                      Người học làm hết lượt đầu sẽ tự động làm lại tối đa 1 lần các câu trả lời sai
                     </div>
                   </div>
                   <button
@@ -1177,9 +1178,9 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                   <Users className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-base">Giao bài cho lớp học</h3>
+                  <h3 className="font-bold text-slate-900 text-base">Giao bài kiểm tra cho lớp học</h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Chỉ sinh viên thuộc các lớp được giao mới nhìn thấy bài thi này.
+                    Chỉ người học thuộc các lớp được giao mới nhìn thấy bài kiểm tra này.
                   </p>
                 </div>
               </div>
@@ -1225,7 +1226,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                         onClick={handleAssignAll}
                         disabled={isSavingAssign}
                         className="px-3 py-1.5 bg-[#d82a7a] hover:bg-[#c2226b] text-white font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-2xs cursor-pointer transition-all disabled:opacity-50"
-                        title="Giao đề thi này cho toàn bộ các lớp học trong danh sách"
+                        title="Giao bài kiểm tra này cho toàn bộ các lớp học trong danh sách"
                       >
                         <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                         <span>Giao bài cho tất cả</span>
@@ -1239,7 +1240,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                         onClick={handleUnassignAll}
                         disabled={isSavingAssign}
                         className="px-2.5 py-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 font-bold text-xs rounded-lg cursor-pointer flex items-center gap-1 transition-all border border-rose-200 disabled:opacity-50"
-                        title="Hủy giao bài thi cho toàn bộ các lớp"
+                        title="Hủy giao bài kiểm tra cho toàn bộ các lớp"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Hủy tất cả</span>
@@ -1261,7 +1262,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                 <div className="text-center py-12 text-slate-400 space-y-2">
                   <Users className="w-10 h-10 mx-auto text-slate-300 stroke-[1.5]" />
                   <p className="text-xs font-semibold text-slate-600">Chưa có lớp học nào trong hệ thống</p>
-                  <p className="text-[11px] text-slate-400">Vui lòng vào menu "Học sinh" để tạo lớp học trước.</p>
+                  <p className="text-[11px] text-slate-400">Vui lòng vào menu "Người học" để tạo lớp học trước.</p>
                 </div>
               ) : (
                 classesList.map(cls => {
@@ -1293,7 +1294,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                           </div>
                           <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
                             <Users className="w-3 h-3 text-slate-400" />
-                            <span>{cls.student_count || 0} học sinh</span>
+                            <span>{cls.student_count || 0} người học</span>
                           </div>
                         </div>
                       </div>
@@ -1305,7 +1306,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                             onClick={() => handleToggleAssignClass(cls)}
                             disabled={isSavingAssign}
                             className="px-3.5 py-1.5 border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                            title="Hủy giao đề thi cho lớp này"
+                            title="Hủy giao bài kiểm tra cho lớp này"
                           >
                             <X className="w-3.5 h-3.5" />
                             <span>Hủy giao bài</span>
@@ -1316,7 +1317,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                             onClick={() => handleToggleAssignClass(cls)}
                             disabled={isSavingAssign}
                             className="px-4 py-1.5 bg-[#d82a7a] hover:bg-[#c2226b] text-white rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs disabled:opacity-50"
-                            title="Giao đề thi này cho lớp"
+                            title="Giao bài kiểm tra này cho lớp"
                           >
                             <Check className="w-3.5 h-3.5" />
                             <span>Giao bài</span>

@@ -40,7 +40,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
 
   const handleDeleteSelected = async () => {
     if (selectedExams.length === 0) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa ${selectedExams.length} hoạt động đã chọn?`)) {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa ${selectedExams.length} bài kiểm tra đã chọn?`)) {
       return;
     }
     setIsBatchDeleting(true);
@@ -50,7 +50,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
       }
       setSelectedExams([]);
     } catch (err) {
-      alert('Lỗi khi xóa hoạt động: ' + err.message);
+      alert('Lỗi khi xóa bài kiểm tra: ' + err.message);
     } finally {
       setIsBatchDeleting(false);
     }
@@ -236,7 +236,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
               className="w-full flex items-center gap-3 px-3 py-2 text-xs font-bold bg-slate-100 text-slate-900 rounded-xl transition-colors text-left"
             >
               <LayoutGrid className="w-4 h-4 text-slate-600" />
-              <span>Tất cả các hoạt động</span>
+              <span>Tất cả bài kiểm tra</span>
             </button>
           </nav>
         </div>
@@ -252,7 +252,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tìm kiếm theo tên hoạt động"
+            placeholder="Tìm kiếm theo tên bài kiểm tra"
             className="w-full bg-white border border-slate-200 rounded-full pl-11 pr-4 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#d82a7a] shadow-2xs"
           />
         </div>
@@ -284,7 +284,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
                   className="w-4 h-4 rounded border-rose-300 text-rose-600 focus:ring-rose-500 accent-rose-600 cursor-pointer"
                 />
                 <span className="text-rose-900 font-bold">
-                  Đã chọn {selectedExams.length} hoạt động
+                  Đã chọn {selectedExams.length} bài kiểm tra
                 </span>
                 <button
                   onClick={() => setSelectedExams([])}
@@ -324,9 +324,9 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
                     }
                   }}
                   className="flex items-center gap-1 cursor-pointer hover:text-slate-900 transition-colors bg-transparent border-none p-0 text-xs font-semibold text-slate-500"
-                  title="Sắp xếp theo tên hoạt động (A-Z / Z-A)"
+                  title="Sắp xếp theo tên bài kiểm tra (A-Z / Z-A)"
                 >
-                  <span className={sortField === 'title' ? 'text-slate-900 font-bold' : ''}>Chi tiết hoạt động</span>
+                  <span className={sortField === 'title' ? 'text-slate-900 font-bold' : ''}>Chi tiết bài kiểm tra</span>
                   {sortField === 'title' ? (
                     sortOrder === 'asc' ? <ChevronUp className="w-3.5 h-3.5 text-[#d82a7a]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#d82a7a]" />
                   ) : (
@@ -373,7 +373,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
               </div>
             ) : filteredExams.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs">
-                Không tìm thấy hoạt động nào phù hợp.
+                Không tìm thấy bài kiểm tra nào phù hợp.
               </div>
             ) : (
               filteredExams.map((exam, idx) => {
@@ -426,7 +426,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
                         </h3>
                         <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 flex-wrap">
                           <span className="flex items-center gap-1 font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded">
-                            ✓ {exam.questions ? exam.questions.length : exam.totalQuestions || 0} Qs
+                            ✓ {exam.questions ? exam.questions.length : exam.totalQuestions || 0} câu
                           </span>
                           <span>•</span>
                           <span>{exam.subject || 'Khoa học Xã hội'}</span>
@@ -459,9 +459,9 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
                         onClick={() => {
                           const examShareUrl = `${window.location.origin}/exam/${exam.id}`;
                           navigator.clipboard?.writeText(examShareUrl);
-                          alert(`Đã sao chép liên kết bài thi:\n${examShareUrl}`);
+                          alert(`Đã sao chép liên kết bài kiểm tra:\n${examShareUrl}`);
                         }}
-                        title="Sao chép liên kết bài thi để chia sẻ"
+                        title="Sao chép liên kết bài kiểm tra để chia sẻ"
                         className="p-1.5 border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-600 rounded-lg shadow-2xs transition-colors"
                       >
                         <Share2 className="w-3.5 h-3.5" />
@@ -503,7 +503,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
                               className="w-full px-3.5 py-2.5 text-left hover:bg-rose-50 text-rose-600 disabled:opacity-50 flex items-center gap-2 cursor-pointer transition-colors border-t border-slate-100"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              <span>{deletingExamId === exam.id ? 'Đang xóa...' : 'Xóa hoạt động'}</span>
+                              <span>{deletingExamId === exam.id ? 'Đang xóa...' : 'Xóa bài kiểm tra'}</span>
                             </button>
                           </div>
                         )}
@@ -525,7 +525,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-[#d82a7a]" />
-                Tạo Hoạt Động / Đề Thi Mới
+                Tạo Bài Kiểm Tra Mới
               </h2>
               <button
                 onClick={() => setShowCreateModal(false)}
@@ -538,7 +538,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
             <form onSubmit={handleSubmitNewExam} className="p-6 overflow-y-auto space-y-6 flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tên hoạt động / Đề thi *</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tên bài kiểm tra *</label>
                   <input
                     type="text"
                     required
@@ -694,7 +694,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
                   type="submit"
                   className="px-5 py-2 text-xs bg-[#d82a7a] hover:bg-[#c2226b] text-white rounded-lg font-semibold shadow-xs"
                 >
-                  Lưu & Xuất bản hoạt động
+                  Lưu & Xuất bản bài kiểm tra
                 </button>
               </div>
             </form>
@@ -702,11 +702,11 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
         </div>
       )}
 
-      {/* THÔNG BÁO XỬ LÝ (ĐANG XÓA ĐỀ THI...) */}
+      {/* THÔNG BÁO XỬ LÝ (ĐANG XÓA BÀI KIỂM TRA...) */}
       {deletingExamId && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2 bg-white text-slate-800 text-xs font-semibold rounded-full shadow-xl border border-slate-200/90 animate-in fade-in slide-in-from-top-3 duration-200">
           <Loader2 className="w-4 h-4 animate-spin text-rose-500" />
-          <span className="font-bold text-slate-800">Đang xóa đề thi...</span>
+          <span className="font-bold text-slate-800">Đang xóa bài kiểm tra...</span>
         </div>
       )}
     </div>

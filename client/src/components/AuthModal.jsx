@@ -84,8 +84,8 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister, regist
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             {isRegisterMode 
-              ? 'Tạo tài khoản để tham gia làm bài hoặc quản lý đề thi' 
-              : 'Nhập email và mật khẩu của bạn để tiếp tục'}
+              ? 'Tạo tài khoản để tham gia làm bài hoặc quản lý bài kiểm tra' 
+              : 'Nhập tài khoản và mật khẩu của bạn để tiếp tục'}
           </p>
         </div>
 
@@ -152,8 +152,8 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister, regist
                 onChange={(e) => setRole(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500 bg-white"
               >
-                <option value="student">Học viên (Làm bài thi & xem điểm)</option>
-                <option value="teacher">Giáo viên (Tạo & soạn đề thi)</option>
+                <option value="student">Người học (Làm bài kiểm tra & xem điểm)</option>
+                <option value="teacher">Giáo viên (Tạo & quản lý bài kiểm tra)</option>
               </select>
             </div>
           )}

@@ -56,7 +56,7 @@ function normalizeQuestionText(str) {
 
 export default function CreateResourceModal({ onBack, onSaveExam, initialExam }) {
   const navigate = useNavigate();
-  const [examTitle, setExamTitle] = useState(initialExam?.title || 'Bài Quiz không có tiêu đề');
+  const [examTitle, setExamTitle] = useState(initialExam?.title || 'Bài kiểm tra không có tiêu đề');
   const [subject, setSubject] = useState(initialExam?.subject || 'Khoa học Xã hội');
   const [level, setLevel] = useState(initialExam?.level || initialExam?.difficulty || 'Đại học');
   const [duration, setDuration] = useState(initialExam?.duration || initialExam?.durationMinutes || 30);
@@ -122,7 +122,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
       const autoSavedExam = {
         ...initialExam,
         id: initialExam?.id || `exam-${Date.now()}`,
-        title: examTitle.trim() || 'Bài Quiz không có tiêu đề',
+        title: examTitle.trim() || 'Bài kiểm tra không có tiêu đề',
         subject: subject || 'Khoa học',
         level: level || 'Đại học',
         difficulty: level || 'Đại học',
@@ -173,7 +173,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
       const autoSavedExam = {
         ...initialExam,
         id: initialExam?.id || `exam-${Date.now()}`,
-        title: examTitle.trim() || 'Bài Quiz không có tiêu đề',
+        title: examTitle.trim() || 'Bài kiểm tra không có tiêu đề',
         subject: subject || 'Khoa học',
         level: level || 'Đại học',
         difficulty: level || 'Đại học',
@@ -382,11 +382,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     },
     {
       id: 'multiple',
-      name: 'Chọn nhiều đáp án đúng',
+      name: 'Chọn nhiều đáp án',
       tag: 'Nâng cao',
       color: 'bg-blue-500',
       icon: CheckSquare,
-      desc: 'Cho phép thí sinh chọn 2 hoặc nhiều phương án đúng cùng lúc để đạt điểm trọn vẹn.',
+      desc: 'Cho phép người học chọn 2 hoặc nhiều phương án đúng cùng lúc để đạt điểm trọn vẹn.',
       preview: {
         q: 'Những ngôn ngữ nào chạy được trên trình duyệt?',
         opts: ['☑ JavaScript', '☑ WebAssembly', '☐ C++', '☐ Python']
@@ -406,11 +406,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     },
     {
       id: 'categorize',
-      name: 'Phân loại vào cột',
+      name: 'Phân loại cột',
       tag: 'Tương tác trực quan',
       color: 'bg-amber-500',
       icon: Layers,
-      desc: 'Thí sinh kéo thả hoặc phân loại các mục dữ liệu vào các nhóm/cột tương ứng.',
+      desc: 'Người học kéo thả hoặc phân loại các mục dữ liệu vào các nhóm/cột tương ứng.',
       preview: {
         q: 'Phân loại phần mềm:',
         opts: ['Hệ thống: Windows, Linux', 'Ứng dụng: Word, Excel']
@@ -418,7 +418,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     },
     {
       id: 'drag_drop',
-      name: 'Kéo thả khớp câu / Ghép nối',
+      name: 'Ghép nối',
       tag: 'Tương tác trực quan',
       color: 'bg-rose-500',
       icon: GripHorizontal,
@@ -430,11 +430,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     },
     {
       id: 'short_answer',
-      name: 'Điền từ / Trả lời ngắn',
+      name: 'Trả lời ngắn',
       tag: 'Tư duy',
       color: 'bg-indigo-500',
       icon: Edit3,
-      desc: 'Thí sinh tự gõ câu trả lời ngắn vào ô nhập. Hệ thống tự động so khớp từ khóa.',
+      desc: 'Người học tự gõ câu trả lời ngắn vào ô nhập. Hệ thống tự động so khớp từ khóa.',
       preview: {
         q: 'Tên viết tắt của mạng cục bộ là gì?',
         opts: ['Đáp án chuẩn: LAN']
@@ -442,11 +442,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     },
     {
       id: 'essay',
-      name: 'Tự luận (Chấm điểm AI)',
+      name: 'Tự luận',
       tag: 'Tích hợp Gemini AI',
       color: 'bg-pink-600',
       icon: PenTool,
-      desc: 'Thí sinh trình bày bài viết tự luận. Hệ thống kết nối Gemini AI để chấm điểm, nhận xét ưu/nhược điểm theo barem.',
+      desc: 'Người học trình bày bài viết tự luận. Hệ thống kết nối Gemini AI để chấm điểm, nhận xét ưu/nhược điểm theo barem.',
       preview: {
         q: 'Phân tích ưu nhược điểm của kiến trúc Microservices.',
         opts: ['Gemini AI tự động chấm theo thang điểm 10 & phân tích chuyên sâu.']
@@ -466,7 +466,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
           if (onSaveExam && initialExam?.id) {
             const autoSavedExam = {
               ...initialExam,
-              title: examTitle.trim() || 'Bài Quiz không có tiêu đề',
+              title: examTitle.trim() || 'Bài kiểm tra không có tiêu đề',
               subject,
               level,
               difficulty: level,
@@ -657,7 +657,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     if (!importedPreviewList) return;
     const selected = importedPreviewList.filter(q => q.selected);
     if (selected.length === 0) {
-      alert('Vui lòng chọn ít nhất 1 câu hỏi để thêm vào đề thi.');
+      alert('Vui lòng chọn ít nhất 1 câu hỏi để thêm vào bài kiểm tra.');
       return;
     }
 
@@ -684,7 +684,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
       const autoSavedExam = {
         ...initialExam,
         id: initialExam?.id || `exam-${Date.now()}`,
-        title: examTitle.trim() || 'Bài Quiz không có tiêu đề',
+        title: examTitle.trim() || 'Bài kiểm tra không có tiêu đề',
         subject: subject || 'Khoa học Xã hội',
         level: level || 'Đại học',
         difficulty: level || 'Đại học',
@@ -703,11 +703,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
   // 3. Hoàn tất và xuất bản bài thi
   const handlePublish = async () => {
     if (!examTitle.trim()) {
-      alert('Vui lòng nhập tên đề thi!');
+      alert('Vui lòng nhập tên bài kiểm tra!');
       return;
     }
     if (questions.length === 0) {
-      alert('Đề thi cần có ít nhất 1 câu hỏi! Vui lòng chọn 1 dạng câu hỏi hoặc nhập từ tài liệu.');
+      alert('Bài kiểm tra cần có ít nhất 1 câu hỏi! Vui lòng chọn 1 dạng câu hỏi hoặc nhập từ tài liệu.');
       return;
     }
 
@@ -740,7 +740,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
         onBack();
       }
     } catch (err) {
-      alert('Lỗi lưu bài thi: ' + err.message);
+      alert('Lỗi lưu bài kiểm tra: ' + err.message);
     } finally {
       setIsSaving(false);
     }
@@ -776,7 +776,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
               type="text"
               value={examTitle}
               onChange={(e) => setExamTitle(e.target.value)}
-              placeholder="Bài Quiz không có tiêu đề"
+              placeholder="Bài kiểm tra không có tiêu đề"
               className="px-2.5 sm:px-3.5 py-1.5 bg-white border border-slate-200 hover:border-slate-300 focus:border-[#d82a7a] rounded-lg text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition-colors w-32 xs:w-48 sm:w-80 shadow-2xs truncate"
             />
           </div>
@@ -851,7 +851,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                 Thêm dạng câu hỏi khác
               </span>
               <span className="text-[11px] text-slate-400 hidden sm:inline">
-                (Bấm trực tiếp vào dạng câu hỏi để thêm ngay vào đề)
+                (Bấm trực tiếp vào dạng câu hỏi để thêm ngay vào bài kiểm tra)
               </span>
             </div>
 
@@ -934,7 +934,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
               <div className="w-12 h-12 rounded-full bg-pink-100 text-[#d82a7a] flex items-center justify-center mb-2">
                 <FileText className="w-6 h-6" />
               </div>
-              <p className="text-xs font-bold text-slate-700">Đề thi chưa có câu hỏi nào</p>
+              <p className="text-xs font-bold text-slate-700">Bài kiểm tra chưa có câu hỏi nào</p>
               <p className="text-[11px] text-slate-400 mt-0.5">Chọn một dạng câu hỏi bên trên hoặc tải tệp tài liệu để AI tự động trích xuất</p>
             </div>
           ) : (
@@ -1020,7 +1020,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                             </span>
                           )}
                           <span className="text-[10px] text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full shrink-0 font-medium">
-                            {q.type === 'multiple' ? 'Chọn nhiều đáp án đúng' : q.type === 'true_false_multi' || q.type === 'true_false' ? 'Đoạn văn' : q.type === 'essay' ? 'Tự luận' : q.type === 'categorize' ? 'Phân loại vào cột' : q.type === 'drag_drop' ? 'Kéo thả khớp câu / Ghép nối' : q.type === 'short_answer' ? 'Điền từ / Trả lời ngắn' : 'Chọn 1 đáp án'}
+                            {q.type === 'multiple' ? 'Chọn nhiều đáp án' : q.type === 'true_false_multi' || q.type === 'true_false' ? 'Đoạn văn' : q.type === 'essay' ? 'Tự luận' : q.type === 'categorize' ? 'Phân loại cột' : q.type === 'drag_drop' ? 'Ghép nối' : q.type === 'short_answer' || q.type === 'fill_blank' ? 'Trả lời ngắn' : 'Chọn 1 đáp án'}
                           </span>
                         </div>
                       </div>
@@ -1151,7 +1151,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                                 Cảnh báo: Phát hiện {dupCount} câu hỏi bị trùng lặp!
                               </span>
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-900 border border-amber-300">
-                                {examDupCount > 0 && `${examDupCount} trùng với đề`}
+                                {examDupCount > 0 && `${examDupCount} trùng trong bài kiểm tra`}
                                 {examDupCount > 0 && fileDupCount > 0 && ' • '}
                                 {fileDupCount > 0 && `${fileDupCount} lặp trong file`}
                               </span>
@@ -1160,7 +1160,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                               </span>
                             </div>
                             <p className="text-[11px] text-amber-800 mt-1 leading-relaxed">
-                              Hệ thống đã <strong>tự động bỏ chọn</strong> các câu hỏi trùng lặp để tránh trùng lặp nội dung. Bạn có thể kiểm tra danh sách bên dưới, bỏ bớt hoặc chọn lại trước khi bấm thêm vào đề.
+                              Hệ thống đã <strong>tự động bỏ chọn</strong> các câu hỏi trùng lặp để tránh trùng lặp nội dung. Bạn có thể kiểm tra danh sách bên dưới, bỏ bớt hoặc chọn lại trước khi bấm thêm vào bài kiểm tra.
                             </p>
                           </div>
                         </div>
@@ -1174,7 +1174,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                               Tất cả {importedPreviewList.length} câu hỏi đều mới và hợp lệ!
                             </span>
                             <p className="text-[11px] text-emerald-700 mt-0.5">
-                              Không phát hiện câu hỏi nào trùng lặp với các câu đã có trong đề thi.
+                              Không phát hiện câu hỏi nào trùng lặp với các câu đã có trong bài kiểm tra.
                             </p>
                           </div>
                         </div>
@@ -1267,7 +1267,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                                       q.dupType === 'exam' ? (
                                         <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300">
                                           <AlertTriangle className="w-3 h-3" />
-                                          Trùng với Câu {q.matchedIndex} trong đề
+                                          Trùng với Câu {q.matchedIndex} trong bài kiểm tra
                                         </span>
                                       ) : (
                                         <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
@@ -1283,7 +1283,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                                     )}
 
                                     <span className="text-[10px] text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full font-medium">
-                                      {q.type === 'multiple' ? 'Nhiều đáp án' : q.type === 'true_false_multi' || q.type === 'true_false' ? 'Đoạn văn' : q.type === 'essay' ? 'Tự luận' : q.type === 'categorize' ? 'Phân loại cột' : q.type === 'drag_drop' ? 'Kéo thả' : q.type === 'short_answer' ? 'Điền từ' : '1 đáp án'}
+                                      {q.type === 'multiple' ? 'Chọn nhiều đáp án' : q.type === 'true_false_multi' || q.type === 'true_false' ? 'Đoạn văn' : q.type === 'essay' ? 'Tự luận' : q.type === 'categorize' ? 'Phân loại cột' : q.type === 'drag_drop' ? 'Ghép nối' : q.type === 'short_answer' || q.type === 'fill_blank' ? 'Trả lời ngắn' : 'Chọn 1 đáp án'}
                                     </span>
                                   </div>
 
@@ -1296,7 +1296,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                                   {q.isDuplicate && q.matchedQuestionText && (
                                     <div className="mt-2 p-2 bg-rose-50/70 border border-rose-200 rounded-lg text-[11px] text-rose-800 flex items-start gap-1.5">
                                       <span className="font-semibold shrink-0">
-                                        {q.dupType === 'exam' ? `Câu ${q.matchedIndex} trong đề:` : `Câu ${q.matchedIndex} trong file:`}
+                                        {q.dupType === 'exam' ? `Câu ${q.matchedIndex} trong bài kiểm tra:` : `Câu ${q.matchedIndex} trong file:`}
                                       </span>
                                       <span className="italic line-clamp-2">"{q.matchedQuestionText}"</span>
                                     </div>
@@ -1347,7 +1347,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                     className="px-4 py-2 text-xs font-bold text-white bg-[#d82a7a] hover:bg-[#c0246b] disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
                   >
                     <Check className="w-4 h-4" />
-                    Thêm {importedPreviewList.filter(q => q.selected).length} câu hỏi vào bài thi
+                    Thêm {importedPreviewList.filter(q => q.selected).length} câu hỏi vào bài kiểm tra
                   </button>
                 </div>
               </div>
@@ -1363,7 +1363,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Settings className="w-4 h-4 text-[#d82a7a]" />
-                Cài đặt bài thi
+                Cài đặt bài kiểm tra
               </h3>
               <button onClick={() => setShowSettingsModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -1406,7 +1406,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
               {/* TÙY CHỌN ĐẢO CÂU HỎI VÀ ĐẢO ĐÁP ÁN */}
               <div className="pt-2 border-t border-slate-100 space-y-2.5">
                 <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  Tùy chọn bài thi
+                  Tùy chọn bài kiểm tra
                 </div>
 
                 {/* 1. Đảo câu hỏi */}
@@ -1417,7 +1417,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                       <span>Đảo câu hỏi</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      Xáo trộn ngẫu nhiên thứ tự các câu hỏi mỗi khi thí sinh làm bài
+                      Xáo trộn ngẫu nhiên thứ tự các câu hỏi mỗi khi người học làm bài
                     </div>
                   </div>
                   <button
@@ -1469,7 +1469,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                       <span>Làm lại câu sai</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      Học sinh làm hết lượt đầu sẽ tự động làm lại tối đa 1 lần các câu trả lời sai
+                      Người học làm hết lượt đầu sẽ tự động làm lại tối đa 1 lần các câu trả lời sai
                     </div>
                   </div>
                   <button

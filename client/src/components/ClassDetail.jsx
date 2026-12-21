@@ -121,7 +121,7 @@ export default function ClassDetail({ classId, onBack }) {
   // Tải file Excel mẫu 3 cột chuẩn
   const handleDownloadExcelTemplate = () => {
     const wsData = [
-      ['Mã sinh viên', 'Họ và tên', 'Ngày tháng năm sinh'],
+      ['Tài khoản', 'Họ và tên', 'Ngày tháng năm sinh'],
       ['23IT001', 'Nguyễn Văn An', '15/08/2004'],
       ['23IT002', 'Trần Thị Bình', '20/11/2004'],
       ['23IT003', 'Lê Hoàng Cường', '05/03/2004'],
@@ -133,7 +133,7 @@ export default function ClassDetail({ classId, onBack }) {
     ws['!cols'] = [{ wch: 18 }, { wch: 26 }, { wch: 22 }];
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'DanhSachSinhVien');
+    XLSX.utils.book_append_sheet(wb, ws, 'DanhSachNguoiHoc');
     XLSX.writeFile(wb, `Mau_Danh_Sach_${classInfo?.name || 'Lop'}.xlsx`);
   };
 
@@ -181,10 +181,10 @@ export default function ClassDetail({ classId, onBack }) {
         const row = rawData[r];
         for (let c = 0; c < row.length; c++) {
           const cellStr = String(row[c]).toLowerCase().trim();
-          if (cellStr.includes('mã') || cellStr.includes('mssv') || cellStr.includes('student') || cellStr.includes('code') || cellStr.includes('masv')) {
+          if (cellStr.includes('tài khoản') || cellStr.includes('mã') || cellStr.includes('mssv') || cellStr.includes('student') || cellStr.includes('code') || cellStr.includes('masv')) {
             codeCol = c;
           }
-          if (cellStr.includes('họ') || cellStr.includes('tên') || cellStr.includes('name') || cellStr.includes('sinh viên')) {
+          if (cellStr.includes('họ') || cellStr.includes('tên') || cellStr.includes('name') || cellStr.includes('người học') || cellStr.includes('sinh viên')) {
             nameCol = c;
           }
           if (cellStr.includes('ngày') || cellStr.includes('sinh') || cellStr.includes('dob') || cellStr.includes('birth')) {
@@ -204,7 +204,7 @@ export default function ClassDetail({ classId, onBack }) {
         const row0 = rawData[0];
         if (row0 && isNaN(row0[0]) && String(row0[0]).length > 0 && String(row0[1]).length > 0) {
           const firstVal = String(row0[0]).toLowerCase();
-          if (firstVal.includes('mã') || firstVal.includes('họ') || firstVal.includes('stt')) {
+          if (firstVal.includes('tài khoản') || firstVal.includes('mã') || firstVal.includes('họ') || firstVal.includes('stt')) {
             startRow = 1;
           }
         }
@@ -225,12 +225,12 @@ export default function ClassDetail({ classId, onBack }) {
         const dobVal = formatExcelDate(dobCol !== -1 ? row[dobCol] : '');
 
         if (!nameVal && !codeVal) continue;
-        if (nameVal.toLowerCase().includes('họ và tên') || codeVal.toLowerCase().includes('mã sinh viên')) continue;
+        if (nameVal.toLowerCase().includes('họ và tên') || codeVal.toLowerCase().includes('mã sinh viên') || codeVal.toLowerCase() === 'tài khoản') continue;
 
         const normCode = normalizeStr(codeVal);
         const normName = normalizeStr(nameVal);
 
-        // Kiểm tra trùng với học sinh đã có trong lớp
+        // Kiểm tra trùng với người học đã có trong lớp
         const classDupCode = normCode ? students.find(s => normalizeStr(s.student_code) === normCode) : null;
         const classDupName = normName ? students.find(s => normalizeStr(s.name) === normName) : null;
 
@@ -243,20 +243,20 @@ export default function ClassDetail({ classId, onBack }) {
 
         if ((classDupCode || excelDupCode) && (classDupName || excelDupName)) {
           dupType = 'both';
-          dupReason = `Trùng cả mã SV và họ tên (${classDupCode ? `đã có trong lớp: ${classDupCode.name}` : 'lặp trong file'})`;
+          dupReason = `Trùng cả tài khoản và họ tên (${classDupCode ? `đã có trong lớp: ${classDupCode.name}` : 'lặp trong file'})`;
         } else if (classDupCode || excelDupCode) {
           dupType = 'code';
-          dupReason = `Trùng mã SV "${codeVal}" (${classDupCode ? `đã có: ${classDupCode.name}` : 'lặp trong file'})`;
+          dupReason = `Trùng tài khoản "${codeVal}" (${classDupCode ? `đã có: ${classDupCode.name}` : 'lặp trong file'})`;
         } else if (classDupName || excelDupName) {
           dupType = 'name';
-          dupReason = `Trùng họ tên "${nameVal}" (${classDupName ? `Mã SV: ${classDupName.student_code || '---'}` : 'lặp trong file'})`;
+          dupReason = `Trùng họ tên "${nameVal}" (${classDupName ? `Tài khoản: ${classDupName.student_code || '---'}` : 'lặp trong file'})`;
         }
 
         if (normCode) seenCodes.add(normCode);
         if (normName) seenNames.add(normName);
 
         extracted.push({
-          student_code: codeVal || `SV-${Date.now().toString().slice(-4)}${r}`,
+          student_code: codeVal || `TK-${Date.now().toString().slice(-4)}${r}`,
           name: nameVal || codeVal,
           birth_date: dobVal || '---',
           email: `${codeVal.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.edu.vn`,
@@ -267,7 +267,7 @@ export default function ClassDetail({ classId, onBack }) {
       }
 
       if (extracted.length === 0) {
-        throw new Error('Không trích xuất được sinh viên nào từ tệp. Vui lòng kiểm tra lại định dạng Excel.');
+        throw new Error('Không trích xuất được người học nào từ tệp. Vui lòng kiểm tra lại định dạng Excel.');
       }
 
       setExcelStudents(extracted);
@@ -294,7 +294,7 @@ export default function ClassDetail({ classId, onBack }) {
     const targetStudents = onlyValids ? valids : excelStudents;
 
     if (targetStudents.length === 0) {
-      alert('Tất cả sinh viên trong tệp Excel đều đã bị trùng mã SV hoặc họ tên! Không có sinh viên mới nào để thêm.');
+      alert('Tất cả người học trong tệp Excel đều đã bị trùng tài khoản hoặc họ tên! Không có người học mới nào để thêm.');
       return;
     }
 
@@ -307,9 +307,9 @@ export default function ClassDetail({ classId, onBack }) {
       if (res.success) {
         setShowAddStudentModal(false);
         await loadClassDetail();
-        alert(`🎉 Đã nhập thành công ${targetStudents.length} sinh viên từ file Excel vào lớp!`);
+        alert(`🎉 Đã nhập thành công ${targetStudents.length} người học từ file Excel vào lớp!`);
       } else {
-        alert(res.message || 'Lỗi khi nhập sinh viên');
+        alert(res.message || 'Lỗi khi nhập người học');
       }
     } catch (err) {
       alert('Lỗi: ' + err.message);
@@ -337,24 +337,24 @@ export default function ClassDetail({ classId, onBack }) {
     const cleanName = studentName.trim();
 
     if (!cleanCode) {
-      alert('Vui lòng nhập mã sinh viên!');
+      alert('Vui lòng nhập tài khoản!');
       return;
     }
     if (!cleanName) {
-      alert('Vui lòng nhập họ và tên sinh viên!');
+      alert('Vui lòng nhập họ và tên người học!');
       return;
     }
 
-    // 1. Chặn nếu trùng Mã sinh viên (Mã SV dùng làm tài khoản đăng nhập)
+    // 1. Chặn nếu trùng Tài khoản
     if (duplicateCodeStudent) {
-      alert(`⚠️ Phát hiện trùng mã sinh viên!\nMã sinh viên "${cleanCode}" đã tồn tại trong lớp (Sinh viên: ${duplicateCodeStudent.name}).\nVui lòng kiểm tra lại.`);
+      alert(`⚠️ Phát hiện trùng tài khoản!\nTài khoản "${cleanCode}" đã tồn tại trong lớp (Người học: ${duplicateCodeStudent.name}).\nVui lòng kiểm tra lại.`);
       return;
     }
 
     // 2. Cảnh báo nếu trùng Họ và tên
     if (duplicateNameStudent) {
       const confirmAdd = window.confirm(
-        `⚠️ Cảnh báo trùng họ và tên!\nTrong lớp đã có sinh viên mang họ tên "${cleanName}" (Mã SV: ${duplicateNameStudent.student_code || '---'}).\n\nBạn có chắc chắn muốn tiếp tục thêm không?`
+        `⚠️ Cảnh báo trùng họ và tên!\nTrong lớp đã có người học mang họ tên "${cleanName}" (Tài khoản: ${duplicateNameStudent.student_code || '---'}).\n\nBạn có chắc chắn muốn tiếp tục thêm không?`
       );
       if (!confirmAdd) return;
     }
@@ -372,7 +372,7 @@ export default function ClassDetail({ classId, onBack }) {
         setShowAddStudentModal(false);
         await loadClassDetail();
       } else {
-        alert(res.message || 'Lỗi thêm sinh viên');
+        alert(res.message || 'Lỗi thêm người học');
       }
     } catch (err) {
       alert('Lỗi: ' + err.message);
@@ -425,13 +425,13 @@ export default function ClassDetail({ classId, onBack }) {
 
       if ((classDupCode || listDupCode) && (classDupName || listDupName)) {
         dupType = 'both';
-        dupReason = `Trùng cả mã SV và họ tên (${classDupCode ? `đã có trong lớp` : 'lặp trong danh sách'})`;
+        dupReason = `Trùng cả tài khoản và họ tên (${classDupCode ? `đã có trong lớp` : 'lặp trong danh sách'})`;
       } else if (classDupCode || listDupCode) {
         dupType = 'code';
-        dupReason = `Trùng mã SV "${code}" (${classDupCode ? `đã có: ${classDupCode.name}` : 'lặp trong danh sách'})`;
+        dupReason = `Trùng tài khoản "${code}" (${classDupCode ? `đã có: ${classDupCode.name}` : 'lặp trong danh sách'})`;
       } else if (classDupName || listDupName) {
         dupType = 'name';
-        dupReason = `Trùng họ tên "${name}" (${classDupName ? `Mã SV: ${classDupName.student_code || '---'}` : 'lặp trong danh sách'})`;
+        dupReason = `Trùng họ tên "${name}" (${classDupName ? `Tài khoản: ${classDupName.student_code || '---'}` : 'lặp trong danh sách'})`;
       }
 
       if (normCode) seenCodes.add(normCode);
@@ -439,8 +439,8 @@ export default function ClassDetail({ classId, onBack }) {
 
       const st = {
         lineNum: idx + 1,
-        student_code: code || `SV-${Date.now().toString().slice(-4)}${idx}`,
-        name: name || code || 'Sinh viên',
+        student_code: code || `TK-${Date.now().toString().slice(-4)}${idx}`,
+        name: name || code || 'Người học',
         birth_date: dob || '---',
         email: `${code.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.edu.vn`,
         isDuplicate: Boolean(dupReason),
@@ -459,23 +459,23 @@ export default function ClassDetail({ classId, onBack }) {
     return { total: items.length, items, duplicates, valids };
   }, [bulkInput, students]);
 
-  // Thêm nhiều sinh viên theo danh sách dòng
+  // Thêm nhiều người học theo danh sách dòng
   const handleAddBulkStudents = async (onlyValids = false) => {
     if (bulkAnalysis.total === 0) {
-      alert('Vui lòng nhập danh sách sinh viên!');
+      alert('Vui lòng nhập danh sách người học!');
       return;
     }
 
     const targetStudents = onlyValids ? bulkAnalysis.valids : bulkAnalysis.items;
 
     if (targetStudents.length === 0) {
-      alert('Tất cả sinh viên trong danh sách đều đã bị trùng mã SV hoặc họ tên! Không có sinh viên mới nào để thêm.');
+      alert('Tất cả người học trong danh sách đều đã bị trùng tài khoản hoặc họ tên! Không có người học mới nào để thêm.');
       return;
     }
 
     if (!onlyValids && bulkAnalysis.duplicates.length > 0) {
       const confirmDup = window.confirm(
-        `⚠️ Cảnh báo: Danh sách có ${bulkAnalysis.duplicates.length} sinh viên bị trùng mã SV hoặc họ tên.\n\nBấm "OK" để tiếp tục thêm tất cả, hoặc "Cancel" để lọc lại danh sách.`
+        `⚠️ Cảnh báo: Danh sách có ${bulkAnalysis.duplicates.length} người học bị trùng tài khoản hoặc họ tên.\n\nBấm "OK" để tiếp tục thêm tất cả, hoặc "Cancel" để lọc lại danh sách.`
       );
       if (!confirmDup) return;
     }
@@ -489,9 +489,9 @@ export default function ClassDetail({ classId, onBack }) {
       if (res.success) {
         setShowAddStudentModal(false);
         await loadClassDetail();
-        alert(`🎉 Đã thêm thành công ${targetStudents.length} sinh viên vào lớp!`);
+        alert(`🎉 Đã thêm thành công ${targetStudents.length} người học vào lớp!`);
       } else {
-        alert(res.message || 'Lỗi khi thêm danh sách sinh viên');
+        alert(res.message || 'Lỗi khi thêm danh sách người học');
       }
     } catch (err) {
       alert('Lỗi: ' + err.message);
@@ -525,9 +525,9 @@ export default function ClassDetail({ classId, onBack }) {
     }
   };
 
-  // Xóa sinh viên khỏi lớp
+  // Xóa người học khỏi lớp
   const handleDeleteStudent = async (studentId, name) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa sinh viên "${name}" khỏi lớp này?`)) {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa người học "${name}" khỏi lớp này?`)) {
       return;
     }
 
@@ -538,7 +538,7 @@ export default function ClassDetail({ classId, onBack }) {
         setStudents(prev => prev.filter(s => s.id !== studentId));
         setSelectedStudents(prev => prev.filter(id => id !== studentId));
       } else {
-        alert(res.message || 'Lỗi xóa sinh viên');
+        alert(res.message || 'Lỗi xóa người học');
       }
     } catch (err) {
       alert('Lỗi: ' + err.message);
@@ -547,10 +547,10 @@ export default function ClassDetail({ classId, onBack }) {
     }
   };
 
-  // Xóa hàng loạt sinh viên đã chọn
+  // Xóa hàng loạt người học đã chọn
   const handleDeleteSelectedStudents = async () => {
     if (selectedStudents.length === 0) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa ${selectedStudents.length} sinh viên đã chọn khỏi lớp?`)) {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa ${selectedStudents.length} người học đã chọn khỏi lớp?`)) {
       return;
     }
 
@@ -561,7 +561,7 @@ export default function ClassDetail({ classId, onBack }) {
         setStudents(prev => prev.filter(s => !selectedStudents.includes(s.id)));
         setSelectedStudents([]);
       } else {
-        // Fallback: xóa từng sinh viên
+        // Fallback: xóa từng người học
         for (const sid of selectedStudents) {
           await deleteStudentFromClassApi(classId, sid);
         }
@@ -569,7 +569,7 @@ export default function ClassDetail({ classId, onBack }) {
         setSelectedStudents([]);
       }
     } catch (err) {
-      alert('Lỗi khi xóa sinh viên: ' + err.message);
+      alert('Lỗi khi xóa người học: ' + err.message);
     } finally {
       setIsBatchDeleting(false);
     }
@@ -577,9 +577,9 @@ export default function ClassDetail({ classId, onBack }) {
 
   return (
     <div className="flex-1 flex flex-row min-h-screen bg-white text-slate-800 font-sans">
-      {/* 1. THANH PHỤ (SUB-SIDEBAR) BÊN TRÁI: HỌC SINH -> CÁC LỚP HỌC */}
+      {/* 1. THANH PHỤ (SUB-SIDEBAR) BÊN TRÁI: NGƯỜI HỌC -> CÁC LỚP HỌC */}
       <aside className="hidden lg:flex w-52 h-screen sticky top-0 self-start border-r border-slate-200 bg-white flex-col py-5 px-3 shrink-0 select-none">
-        <h2 className="text-sm font-bold text-slate-900 px-3 mb-3">Học sinh</h2>
+        <h2 className="text-sm font-bold text-slate-900 px-3 mb-3">Người học</h2>
         <nav className="space-y-1">
           <button 
             onClick={onBack}
@@ -650,20 +650,20 @@ export default function ClassDetail({ classId, onBack }) {
                 )}
               </div>
 
-              {/* Dòng số lượng học sinh dưới tên lớp */}
+              {/* Dòng số lượng người học dưới tên lớp */}
               <p className="text-xs text-slate-500 mt-0.5">
-                {students.length} học sinh
+                {students.length} người học
               </p>
             </div>
           </div>
 
-          {/* Ô tìm kiếm theo tên học sinh & Nút "Thêm sinh viên" bo tròn viền xám theo chuẩn Ảnh 2 */}
+          {/* Ô tìm kiếm & Nút "Thêm người học" */}
           <div className="flex items-center gap-3">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Tìm kiếm theo tên học sinh"
+                placeholder="Tìm theo tên hoặc tài khoản..."
                 value={searchStudentQuery}
                 onChange={(e) => setSearchStudentQuery(e.target.value)}
                 className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-full w-48 sm:w-64 focus:outline-none focus:border-[#d82a7a] transition-all"
@@ -682,42 +682,42 @@ export default function ClassDetail({ classId, onBack }) {
               onClick={handleOpenAddModal}
               className="px-4 py-1.5 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 rounded-full transition-colors cursor-pointer shadow-2xs"
             >
-              Thêm sinh viên
+              Thêm người học
             </button>
           </div>
         </div>
 
-        {/* NỘI DUNG CHÍNH: NẾU 0 HỌC SINH -> HIỂN THỊ EMPTY STATE Y HỆT ẢNH 2 */}
+        {/* NỘI DUNG CHÍNH: NẾU 0 NGƯỜI HỌC -> HIỂN THỊ EMPTY STATE */}
         {isLoading ? (
           <div className="py-28 flex flex-col items-center justify-center text-slate-400">
             <Loader2 className="w-8 h-8 animate-spin text-[#d82a7a] mb-2" />
-            <p className="text-xs">Đang tải danh sách học sinh...</p>
+            <p className="text-xs">Đang tải danh sách người học...</p>
           </div>
         ) : students.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center py-20 text-center animate-in fade-in duration-200">
-            {/* Icon người dấu cộng màu hồng lớn giữa màn hình chuẩn Ảnh 2 */}
+            {/* Icon người dấu cộng màu hồng lớn giữa màn hình */}
             <div className="w-14 h-14 rounded-full bg-[#fce7f3] text-[#d82a7a] flex items-center justify-center mb-3">
               <UserPlus className="w-7 h-7" />
             </div>
 
             <h2 className="text-base sm:text-lg font-bold text-[#d82a7a] mb-1">
-              Thêm học sinh vào lớp của bạn
+              Thêm người học vào lớp của bạn
             </h2>
             <p className="text-xs text-slate-500 mb-4">
-              Mời học sinh và bắt đầu
+              Thêm tài khoản người học và bắt đầu
             </p>
 
-            {/* Nút hồng bo góc chuẩn Ảnh 2 */}
+            {/* Nút hồng bo góc */}
             <button
               onClick={handleOpenAddModal}
               className="flex items-center gap-1.5 px-4 py-2 bg-[#d82a7a] hover:bg-[#c2226b] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              <span>Thêm học sinh</span>
+              <span>Thêm người học</span>
             </button>
           </div>
         ) : (
-          /* NẾU ĐÃ CÓ HỌC SINH -> BẢNG DANH SÁCH HỌC SINH (BAO GỒM MÃ SV - HỌ VÀ TÊN - NGÀY SINH) */
+          /* NẾU ĐÃ CÓ NGƯỜI HỌC -> BẢNG DANH SÁCH NGƯỜI HỌC (BAO GỒM TÀI KHOẢN - HỌ VÀ TÊN - NGÀY SINH) */
           <div className="pt-6">
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
               {/* Thanh thao tác khi có ô được tích */}
@@ -725,7 +725,7 @@ export default function ClassDetail({ classId, onBack }) {
                 <div className="px-5 py-2.5 border-b border-rose-200 bg-rose-50/70 flex items-center justify-between text-xs font-semibold animate-in fade-in duration-150">
                   <div className="flex items-center gap-3">
                     <span className="text-rose-900 font-bold">
-                      Đã chọn {selectedStudents.length} sinh viên
+                      Đã chọn {selectedStudents.length} người học
                     </span>
                     <button
                       onClick={() => setSelectedStudents([])}
@@ -758,7 +758,7 @@ export default function ClassDetail({ classId, onBack }) {
                           className="w-4 h-4 rounded border-slate-300 text-[#d82a7a] focus:ring-[#d82a7a] accent-[#d82a7a] cursor-pointer"
                         />
                       </th>
-                      <th className="px-4 py-3">Mã SV</th>
+                      <th className="px-4 py-3">Tài khoản</th>
                       <th className="px-4 py-3">Họ và tên</th>
                       <th className="px-4 py-3">Ngày tháng năm sinh</th>
                       <th className="px-4 py-3">Ngày thêm</th>
@@ -769,7 +769,7 @@ export default function ClassDetail({ classId, onBack }) {
                     {filteredStudents.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
-                          Không tìm thấy sinh viên nào khớp với từ khóa "{searchStudentQuery}"
+                          Không tìm thấy người học nào khớp với từ khóa "{searchStudentQuery}"
                         </td>
                       </tr>
                     ) : (
@@ -813,7 +813,7 @@ export default function ClassDetail({ classId, onBack }) {
                                 disabled={deletingStudentId === stu.id}
                                 onClick={() => handleDeleteStudent(stu.id, stu.name)}
                                 className="text-slate-400 hover:text-rose-600 p-1.5 rounded-md transition-colors cursor-pointer"
-                                title="Xóa sinh viên khỏi lớp"
+                                title="Xóa người học khỏi lớp"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -837,8 +837,8 @@ export default function ClassDetail({ classId, onBack }) {
             {/* Header Modal */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Thêm học sinh vào lớp {classInfo?.name}</h2>
-                <p className="text-[11px] text-slate-400">Chọn cách bạn muốn thêm học sinh</p>
+                <h2 className="text-sm font-bold text-slate-900">Thêm người học vào lớp {classInfo?.name}</h2>
+                <p className="text-[11px] text-slate-400">Chọn cách bạn muốn thêm người học</p>
               </div>
               <button 
                 onClick={() => setShowAddStudentModal(false)}
@@ -893,12 +893,12 @@ export default function ClassDetail({ classId, onBack }) {
                 <form onSubmit={handleAddSingleStudent} className="space-y-3.5">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Mã sinh viên <span className="text-rose-500">*</span>
+                      Tài khoản <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                       <input
                         type="text"
-                        placeholder="VD: 23IT001"
+                        placeholder="VD: DTC245200819"
                         value={studentCode}
                         onChange={(e) => setStudentCode(e.target.value)}
                         className={`w-full px-3 py-2 text-xs bg-white border rounded-lg focus:outline-none transition-colors ${
@@ -918,14 +918,14 @@ export default function ClassDetail({ classId, onBack }) {
                     {duplicateCodeStudent && (
                       <p className="text-[11px] text-rose-600 font-semibold mt-1 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 shrink-0" />
-                        <span>Trùng mã SV với sinh viên: <strong>{duplicateCodeStudent.name}</strong></span>
+                        <span>Trùng tài khoản với người học: <strong>{duplicateCodeStudent.name}</strong></span>
                       </p>
                     )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Họ và tên học sinh <span className="text-rose-500">*</span>
+                      Họ và tên <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                       <input
@@ -949,7 +949,7 @@ export default function ClassDetail({ classId, onBack }) {
                     {duplicateNameStudent && (
                       <p className="text-[11px] text-amber-600 font-semibold mt-1 flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3 shrink-0" />
-                        <span>Trùng họ tên với sinh viên trong lớp (Mã SV: <strong>{duplicateNameStudent.student_code || '---'}</strong>)</span>
+                        <span>Trùng họ tên với người học trong lớp (Tài khoản: <strong>{duplicateNameStudent.student_code || '---'}</strong>)</span>
                       </p>
                     )}
                   </div>
@@ -981,17 +981,17 @@ export default function ClassDetail({ classId, onBack }) {
                       className="px-5 py-2 bg-[#d82a7a] hover:bg-[#c2226b] disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
                     >
                       {isSubmittingStudent && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      <span>Thêm học sinh</span>
+                      <span>Thêm người học</span>
                     </button>
                   </div>
                 </form>
               )}
 
-              {/* CHẾ ĐỘ 2: DÁN DANH SÁCH DÒNG (MÃ SINH VIÊN, HỌ VÀ TÊN, NGÀY THÁNG NĂM SINH) */}
+              {/* CHẾ ĐỘ 2: DÁN DANH SÁCH DÒNG (TÀI KHOẢN, HỌ VÀ TÊN, NGÀY THÁNG NĂM SINH) */}
               {addMode === 'bulk' && (
                 <div className="space-y-3.5">
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Dán danh sách sinh viên vào ô bên dưới, mỗi học sinh trên một dòng (Định dạng: <code className="bg-slate-100 px-1 py-0.5 rounded text-[#d82a7a]">Mã sinh viên, Họ và tên, Ngày tháng năm sinh</code>):
+                    Dán danh sách người học vào ô bên dưới, mỗi người trên một dòng (Định dạng: <code className="bg-slate-100 px-1 py-0.5 rounded text-[#d82a7a]">Tài khoản, Họ và tên, Ngày tháng năm sinh</code>):
                   </p>
                   <textarea
                     rows={6}
@@ -1007,7 +1007,7 @@ export default function ClassDetail({ classId, onBack }) {
                       <div className="flex items-center justify-between text-xs font-bold text-amber-800">
                         <span className="flex items-center gap-1.5">
                           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                          <span>Phát hiện {bulkAnalysis.duplicates.length} sinh viên bị trùng mã SV hoặc họ tên:</span>
+                          <span>Phát hiện {bulkAnalysis.duplicates.length} người học bị trùng tài khoản hoặc họ tên:</span>
                         </span>
                         <span className="text-[11px] font-medium text-slate-500">
                           ({bulkAnalysis.valids.length} hợp lệ / {bulkAnalysis.total} tổng số)
@@ -1038,10 +1038,10 @@ export default function ClassDetail({ classId, onBack }) {
                         onClick={() => handleAddBulkStudents(true)}
                         disabled={isSubmittingStudent}
                         className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
-                        title="Tự động bỏ qua các sinh viên trùng và chỉ thêm các sinh viên hợp lệ"
+                        title="Tự động bỏ qua các dòng trùng và chỉ thêm các người học hợp lệ"
                       >
                         {isSubmittingStudent && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                        <span>Chỉ thêm {bulkAnalysis.valids.length} bạn không trùng</span>
+                        <span>Chỉ thêm {bulkAnalysis.valids.length} người học không trùng</span>
                       </button>
                     )}
 
@@ -1051,7 +1051,7 @@ export default function ClassDetail({ classId, onBack }) {
                       className="px-5 py-2 bg-[#d82a7a] hover:bg-[#c2226b] disabled:opacity-60 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
                     >
                       {isSubmittingStudent && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      <span>{bulkAnalysis.duplicates.length > 0 ? `Thêm tất cả (${bulkAnalysis.total} bạn)` : 'Thêm danh sách'}</span>
+                      <span>{bulkAnalysis.duplicates.length > 0 ? `Thêm tất cả (${bulkAnalysis.total})` : 'Thêm danh sách'}</span>
                     </button>
                   </div>
                 </div>
@@ -1061,7 +1061,7 @@ export default function ClassDetail({ classId, onBack }) {
               {addMode === 'excel' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700">Tệp Excel chứa danh sách sinh viên:</span>
+                    <span className="text-xs font-bold text-slate-700">Tệp Excel chứa danh sách người học:</span>
                     <button
                       type="button"
                       onClick={handleDownloadExcelTemplate}
@@ -1094,7 +1094,7 @@ export default function ClassDetail({ classId, onBack }) {
                       {excelFileName ? `Đã chọn: ${excelFileName}` : 'Nhấp để chọn tệp Excel (.xlsx, .xls, .csv)'}
                     </p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      3 cột chuẩn: Mã sinh viên - Họ và tên - Ngày tháng năm sinh
+                      3 cột chuẩn: Tài khoản - Họ và tên - Ngày tháng năm sinh
                     </p>
                   </div>
 
@@ -1108,7 +1108,7 @@ export default function ClassDetail({ classId, onBack }) {
                   {isParsingExcel ? (
                     <div className="py-6 flex flex-col items-center justify-center text-slate-400">
                       <Loader2 className="w-6 h-6 animate-spin text-emerald-600 mb-2" />
-                      <p className="text-xs">Đang đọc dữ liệu sinh viên...</p>
+                      <p className="text-xs">Đang đọc dữ liệu người học...</p>
                     </div>
                   ) : excelStudents.length > 0 && (() => {
                     const valids = excelStudents.filter(s => !s.isDuplicate);
@@ -1116,10 +1116,10 @@ export default function ClassDetail({ classId, onBack }) {
 
                     return (
                       <div className="space-y-2">
-                        {/* Thanh thông tin và nút lọc sinh viên trùng */}
+                        {/* Thanh thông tin và nút lọc trùng */}
                         <div className="flex items-center justify-between text-xs flex-wrap gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-800">Tổng cộng {excelStudents.length} bạn:</span>
+                            <span className="font-bold text-slate-800">Tổng cộng {excelStudents.length} người học:</span>
                             <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
                               {valids.length} hợp lệ
                             </span>
@@ -1138,7 +1138,7 @@ export default function ClassDetail({ classId, onBack }) {
                               title="Loại bỏ toàn bộ các dòng bị trùng khỏi danh sách nhập"
                             >
                               <Filter className="w-3 h-3" />
-                              <span>Lọc bỏ {duplicates.length} bạn trùng</span>
+                              <span>Lọc bỏ {duplicates.length} dòng trùng</span>
                             </button>
                           )}
                         </div>
@@ -1149,7 +1149,7 @@ export default function ClassDetail({ classId, onBack }) {
                             <thead className="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase sticky top-0 border-b border-slate-200">
                               <tr>
                                 <th className="px-3 py-2 w-10 text-center">STT</th>
-                                <th className="px-3 py-2">Mã SV</th>
+                                <th className="px-3 py-2">Tài khoản</th>
                                 <th className="px-3 py-2">Họ và tên</th>
                                 <th className="px-3 py-2">Ngày sinh</th>
                                 <th className="px-3 py-2">Trạng thái</th>
@@ -1212,7 +1212,7 @@ export default function ClassDetail({ classId, onBack }) {
                               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
                             >
                               {isSubmittingStudent && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                              <span>Nhập {valids.length} bạn hợp lệ (Bỏ qua trùng)</span>
+                              <span>Nhập {valids.length} người học hợp lệ (Bỏ qua trùng)</span>
                             </button>
                             <button
                               type="button"
@@ -1234,7 +1234,7 @@ export default function ClassDetail({ classId, onBack }) {
                           className="px-5 py-2 bg-[#d82a7a] hover:bg-[#c2226b] disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
                         >
                           {isSubmittingStudent && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                          <span>Xác nhận nhập {excelStudents.length > 0 ? `${excelStudents.length} bạn` : ''}</span>
+                          <span>Xác nhận nhập {excelStudents.length > 0 ? `${excelStudents.length} người học` : ''}</span>
                         </button>
                       );
                     })()}

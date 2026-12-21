@@ -125,7 +125,7 @@ app.post('/api/auth/login', async (req, res) => {
   const cleanPassword = (password || '').toString().trim();
 
   if (!cleanLogin || !cleanPassword) {
-    return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ mã sinh viên/tài khoản và mật khẩu!' });
+    return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ tài khoản và mật khẩu!' });
   }
 
   try {
@@ -153,13 +153,13 @@ app.post('/api/auth/login', async (req, res) => {
             class_id: stu.class_id,
             class_name: stu.class_name,
             role: 'student',
-            roleName: 'Sinh viên'
+            roleName: 'Người học'
           }
         });
       } else {
         return res.status(401).json({ 
           success: false, 
-          message: 'Mật khẩu (ngày tháng năm sinh) không chính xác! Ví dụ: 05012006 hoặc 05/01/2006' 
+          message: 'Mật khẩu không chính xác! Ví dụ: 05012006 hoặc 05/01/2006' 
         });
       }
     }
@@ -189,7 +189,7 @@ app.post('/api/auth/login', async (req, res) => {
       });
     }
 
-    return res.status(401).json({ success: false, message: 'Mã sinh viên hoặc tài khoản không tồn tại trên hệ thống!' });
+    return res.status(401).json({ success: false, message: 'Tài khoản không tồn tại trên hệ thống!' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -257,7 +257,7 @@ async function getExamDetailById(id, res) {
   try {
     const examRes = await pool.query('SELECT * FROM exams WHERE id = $1', [id]);
     if (examRes.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy đề thi' });
+      return res.status(404).json({ success: false, message: 'Không tìm thấy bài kiểm tra' });
     }
 
     const exam = examRes.rows[0];
@@ -330,7 +330,7 @@ app.get('/api/exams', async (req, res) => {
       retryWrongAnswers: Boolean(row.retry_wrong_answers),
       assigned_classes: parseAssignedClasses(row.assigned_classes),
       totalQuestions: parseInt(row.question_count, 10),
-      statusBadge: `${row.question_count} Qs`,
+      statusBadge: `${row.question_count} câu`,
       theme: themes[idx % themes.length],
       author: row.subject ? `Bộ môn ${row.subject}` : 'Giáo viên',
       className: row.description || 'Lớp học phần',
@@ -374,7 +374,7 @@ app.post('/api/exams', requireAdmin, async (req, res) => {
         updated_at = CURRENT_TIMESTAMP
     `, [
       examId, 
-      title || 'Đề thi mới', 
+      title || 'Bài kiểm tra mới', 
       description || '', 
       subject || 'Khoa học', 
       difficulty || 'Đại học', 
@@ -426,7 +426,7 @@ app.post('/api/exams', requireAdmin, async (req, res) => {
     }
 
     await client.query('COMMIT');
-    res.json({ success: true, message: 'Đã tạo đề thi thành công', examId });
+    res.json({ success: true, message: 'Đã tạo bài kiểm tra thành công', examId });
   } catch (err) {
     await client.query('ROLLBACK');
     res.status(500).json({ success: false, error: err.message });
@@ -443,7 +443,7 @@ app.delete(['/api/exams/:id', '/api/exams'], requireAdmin, async (req, res) => {
   }
   try {
     await pool.query('DELETE FROM exams WHERE id = $1', [id]);
-    res.json({ success: true, message: 'Đã xóa đề thi thành công' });
+    res.json({ success: true, message: 'Đã xóa bài kiểm tra thành công' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

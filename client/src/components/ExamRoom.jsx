@@ -1860,8 +1860,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         <div className="w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-2xl font-bold mb-4 border border-rose-500/30">
           !
         </div>
-        <h3 className="text-lg font-bold text-white mb-2">Đề thi chưa có câu hỏi</h3>
-        <p className="text-xs text-slate-300 max-w-sm mb-6">Đề thi này chưa có dữ liệu câu hỏi để bắt đầu bài làm.</p>
+        <h3 className="text-lg font-bold text-white mb-2">Bài kiểm tra chưa có câu hỏi</h3>
+        <p className="text-xs text-slate-300 max-w-sm mb-6">Bài kiểm tra này chưa có dữ liệu câu hỏi để bắt đầu bài làm.</p>
         <button
           onClick={onBack}
           className="px-5 py-2.5 bg-[#d82a7a] hover:bg-[#c2226b] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-md"
@@ -1939,7 +1939,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
           <button
             onClick={() => setShowExitConfirm(true)}
             className="w-8 h-8 rounded-lg bg-transparent hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
-            title="Thoát phòng thi"
+            title="Thoát bài kiểm tra"
           >
             <X className="w-4 h-4" />
           </button>
@@ -3135,11 +3135,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         </div>
       )}
 
-      {/* MODAL THOÁT KHỎI PHÒNG THI */}
+      {/* MODAL THOÁT KHỎI BÀI KIỂM TRA */}
       {showExitConfirm && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-black/40 backdrop-blur-xl border border-white/20 rounded-2xl sm:rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-in fade-in zoom-in-95">
-            <h3 className="text-lg sm:text-xl font-bold text-white mb-2">Tạm dừng bài thi?</h3>
+            <h3 className="text-lg sm:text-xl font-bold text-white mb-2">Tạm dừng bài kiểm tra?</h3>
             <p className="text-xs sm:text-sm text-slate-300 mb-6 leading-relaxed">
               Tiến độ của bạn <span className="text-white font-bold">({questions.length > 0 ? Math.round((Object.keys(selectedAnswers).length / questions.length) * 100) : 0}%)</span> đã được lưu tự động. Bạn có thể quay lại làm tiếp bất kỳ lúc nào!
             </p>
@@ -3148,7 +3148,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 onClick={() => setShowExitConfirm(false)}
                 className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer backdrop-blur-xs"
               >
-                Tiếp tục thi
+                Tiếp tục làm bài
               </button>
               <button
                 onClick={() => {

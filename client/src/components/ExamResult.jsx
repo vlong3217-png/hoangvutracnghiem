@@ -46,7 +46,7 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
 
   // Lời nhắn chúc mừng sinh động dựa trên kết quả thực tế
   const getMotivationalMessage = () => {
-    if (accuracyPercent >= 90) return 'Xuất sắc! Bạn đã làm chủ hoàn toàn kiến thức bài thi!';
+    if (accuracyPercent >= 90) return 'Xuất sắc! Bạn đã làm chủ hoàn toàn kiến thức bài kiểm tra!';
     if (accuracyPercent >= 70) return `Làm tốt lắm! Bạn đã đạt độ chính xác ${accuracyPercent}%, hãy tiếp tục phát huy!`;
     if (accuracyPercent >= 50) return `Khá tốt! Bạn đã đạt độ chính xác ${accuracyPercent}%, ôn tập thêm chút nữa nhé!`;
     return `Bạn đã hoàn thành bài làm với độ chính xác ${accuracyPercent}%. Hãy thử lại để bứt phá hơn!`;
@@ -91,7 +91,7 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
               <div className="flex-1">
                 {/* Tiêu đề bài kiểm tra */}
                 <div className="text-xs font-black tracking-widest uppercase text-slate-300 mb-2">
-                  {currentExam.title || 'KẾT QUẢ BÀI THI'}
+                  {currentExam.title || 'KẾT QUẢ BÀI KIỂM TRA'}
                 </div>
 
                 {/* Lời khen chúc mừng */}
@@ -192,10 +192,10 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                 <span>{avgTimePerQ} s thời gian/câu hỏi</span>
               </div>
 
-              {/* Chuỗi liên tiếp (Vệt) */}
+              {/* Chuỗi liên tiếp */}
               <div className="px-3.5 py-1.5 rounded-full bg-[#3a2512] text-[#fbbf24] border border-[#fbbf24]/30 flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 fill-[#fbbf24]" />
-                <span>{streakDisplay} Vệt.</span>
+                <span>{streakDisplay} chuỗi đúng</span>
               </div>
             </div>
           </div>
@@ -365,10 +365,10 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                                       <span>{sent.suffix}</span>
                                     </div>
                                   </div>
-                                  );
+                                    );
                                 })}
-                              </div>
-                            ) : q.type === 'categorize' && q.categories ? (
+                                  </div>
+                                ) : q.type === 'categorize' && q.categories ? (
                               <div className="space-y-1.5 pl-1">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                   {q.categories.map((cat, cIdx) => (
@@ -384,134 +384,133 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                                           const originalItem = (q.items || []).find(it => it.id === uItem.id || it.text === uItem.text);
                                           const isItemCorrect = originalItem && !originalItem.isDistractor && (originalItem.categoryId === cat.id || originalItem.targetCategory === cat.id);
                                           return (
-                                            <div key={uIdx} className={`px-2 py-1 rounded text-[11px] font-semibold flex items-center justify-between border ${
-                                              isItemCorrect ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
-                                            }`}>
-                                            <span>{uItem.text}</span>
-                                            {isItemCorrect ? <Check className="w-3 h-3 text-emerald-600" /> : <X className="w-3 h-3 text-rose-600" />}
-                                          </div>
-                                        );
-                                      })}
+                                            <div key={uIdx} className={`px-2 py-1 rounded text-[11px] font-semibold flex items-center justify-between border ${isItemCorrect ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
+                                              }`}>
+                                              <span>{uItem.text}</span>
+                                              {isItemCorrect ? <Check className="w-3 h-3 text-emerald-600" /> : <X className="w-3 h-3 text-rose-600" />}
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
                                     </div>
-                                  </div>
-                                ))}
+                                  ))}
+                                </div>
+                                {(() => {
+                                  const distractors = (q.distractors && q.distractors.length > 0)
+                                    ? q.distractors
+                                    : (q.items || []).filter(it => it.isDistractor || !it.categoryId || it.categoryId === 'distractor').map(it => it.text);
+                                  if (!distractors || distractors.length === 0) return null;
+                                  return (
+                                    <div className="mt-1 text-[11px] text-slate-500">
+                                      <span className="font-semibold text-amber-700">Đáp án gây nhiễu (cần loại trừ):</span>{' '}
+                                      {distractors.map(d => typeof d === 'string' ? d : d.text).join(', ')}
+                                    </div>
+                                  );
+                                })()}
                               </div>
-                              {(() => {
-                                const distractors = (q.distractors && q.distractors.length > 0)
-                                  ? q.distractors
-                                  : (q.items || []).filter(it => it.isDistractor || !it.categoryId || it.categoryId === 'distractor').map(it => it.text);
-                                if (!distractors || distractors.length === 0) return null;
-                                return (
-                                  <div className="mt-1 text-[11px] text-slate-500">
-                                    <span className="font-semibold text-amber-700">Đáp án gây nhiễu (cần loại trừ):</span>{' '}
-                                    {distractors.map(d => typeof d === 'string' ? d : d.text).join(', ')}
-                                  </div>
-                                );
-                              })()}
-                            </div>
-                          ) : (q.type === 'short_answer' || q.type === 'fill_blank') && q.blanks ? (
-                            <div className="space-y-1.5 pl-1">
-                              {q.blanks.map((b, bIdx) => {
-                                const clozeAns = typeof q.userAns === 'object' && q.userAns !== null ? q.userAns : {};
-                                const userText = (clozeAns[b.id] || '').trim();
-                                const accepted = Array.isArray(b.correctAnswer)
-                                  ? b.correctAnswer.map(c => String(c).toLowerCase().trim())
-                                  : [String(b.correctAnswer || '').toLowerCase().trim()];
-                                const isBlankCorrect = userText.length > 0 && accepted.includes(userText.toLowerCase());
+                              ) : (q.type === 'short_answer' || q.type === 'fill_blank') && q.blanks ? (
+                              <div className="space-y-1.5 pl-1">
+                                {q.blanks.map((b, bIdx) => {
+                                  const clozeAns = typeof q.userAns === 'object' && q.userAns !== null ? q.userAns : {};
+                                  const userText = (clozeAns[b.id] || '').trim();
+                                  const accepted = Array.isArray(b.correctAnswer)
+                                    ? b.correctAnswer.map(c => String(c).toLowerCase().trim())
+                                    : [String(b.correctAnswer || '').toLowerCase().trim()];
+                                  const isBlankCorrect = userText.length > 0 && accepted.includes(userText.toLowerCase());
 
-                                return (
-                                  <div key={bIdx} className={`p-2 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-1.5 ${isBlankCorrect ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900' : 'border-rose-200 bg-rose-50/70 text-rose-900'
-                                    }`}>
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="font-bold">Chỗ trống {bIdx + 1}:</span>
-                                      <span className={`px-2 py-0.5 rounded font-bold border ${isBlankCorrect ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-rose-100 border-rose-300 text-rose-800'
-                                        }`}>
-                                        [{userText || 'Chưa điền'}]
-                                      </span>
+                                  return (
+                                    <div key={bIdx} className={`p-2 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-1.5 ${isBlankCorrect ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900' : 'border-rose-200 bg-rose-50/70 text-rose-900'
+                                      }`}>
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-bold">Chỗ trống {bIdx + 1}:</span>
+                                        <span className={`px-2 py-0.5 rounded font-bold border ${isBlankCorrect ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-rose-100 border-rose-300 text-rose-800'
+                                          }`}>
+                                          [{userText || 'Chưa điền'}]
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                                        {!isBlankCorrect && (
+                                          <span className="text-emerald-700">Đáp án: [{Array.isArray(b.correctAnswer) ? b.correctAnswer.join(' / ') : b.correctAnswer}]</span>
+                                        )}
+                                        {isBlankCorrect ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" /> : <X className="w-3.5 h-3.5 text-rose-600 stroke-[3]" />}
+                                      </div>
                                     </div>
-                                    <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                                      {!isBlankCorrect && (
-                                        <span className="text-emerald-700">Đáp án: [{Array.isArray(b.correctAnswer) ? b.correctAnswer.join(' / ') : b.correctAnswer}]</span>
-                                      )}
-                                      {isBlankCorrect ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" /> : <X className="w-3.5 h-3.5 text-rose-600 stroke-[3]" />}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : (q.type === 'short_answer' || q.type === 'fill_blank') ? (
-                            <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 text-xs space-y-1.5">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-slate-500 font-medium">Bạn đã trả lời:</span>
-                                  <span className={`font-bold px-2 py-0.5 rounded border ${q.isCorrect ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
-                                    }`}>
-                                    {String(q.userAns || 'Chưa trả lời')}
-                                  </span>
-                                </div>
-                                {q.isCorrect ? (
-                                  <span className="text-emerald-700 font-bold flex items-center gap-1 text-[11px]">
-                                    <Check className="w-3.5 h-3.5 stroke-[3]" /> Chính xác
-                                  </span>
-                                ) : (
-                                  <span className="text-rose-600 font-bold flex items-center gap-1 text-[11px]">
-                                    <X className="w-3.5 h-3.5 stroke-[3]" /> Chưa đúng
-                                  </span>
-                                )}
+                                  );
+                                })}
                               </div>
-                              {!q.isCorrect && (
-                                <div className="text-[11px] text-emerald-700 font-semibold pt-1">
-                                  Đáp án chuẩn: <span className="font-bold">{Array.isArray(q.correctAnswer) ? q.correctAnswer.join(' / ') : q.correctAnswer}</span>
-                                </div>
-                              )}
-                            </div>
-                          ) : q.type === 'essay' ? (
-                            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-2">
-                              <div>
-                                <span className="text-slate-500 font-semibold block mb-1">Bài làm của bạn:</span>
-                                <p className="p-2.5 bg-white rounded-lg border border-slate-200 text-slate-800 whitespace-pre-wrap leading-relaxed">
-                                  {typeof q.userAns === 'object' ? (q.userAns?.text || 'Chưa nộp bài') : (q.userAns || 'Chưa nộp bài')}
-                                </p>
-                              </div>
-                              {typeof q.userAns === 'object' && q.userAns?.aiResult && (
-                                <div className="p-2.5 rounded-lg bg-purple-50 border border-purple-200 space-y-1">
-                                  <div className="flex items-center justify-between font-bold text-purple-900">
-                                    <span>Điểm số chấm tự động:</span>
-                                    <span>{q.userAns.aiResult.score}/{q.maxScore || 10} điểm</span>
+                              ) : (q.type === 'short_answer' || q.type === 'fill_blank') ? (
+                              <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 text-xs space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-slate-500 font-medium">Bạn đã trả lời:</span>
+                                    <span className={`font-bold px-2 py-0.5 rounded border ${q.isCorrect ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
+                                      }`}>
+                                      {String(q.userAns || 'Chưa trả lời')}
+                                    </span>
                                   </div>
-                                  {q.userAns.aiResult.feedback && (
-                                    <p className="text-[11px] text-purple-800 leading-relaxed pt-1">
-                                      {q.userAns.aiResult.feedback}
-                                    </p>
+                                  {q.isCorrect ? (
+                                    <span className="text-emerald-700 font-bold flex items-center gap-1 text-[11px]">
+                                      <Check className="w-3.5 h-3.5 stroke-[3]" /> Chính xác
+                                    </span>
+                                  ) : (
+                                    <span className="text-rose-600 font-bold flex items-center gap-1 text-[11px]">
+                                      <X className="w-3.5 h-3.5 stroke-[3]" /> Chưa đúng
+                                    </span>
                                   )}
                                 </div>
+                                {!q.isCorrect && (
+                                  <div className="text-[11px] text-emerald-700 font-semibold pt-1">
+                                    Đáp án chuẩn: <span className="font-bold">{Array.isArray(q.correctAnswer) ? q.correctAnswer.join(' / ') : q.correctAnswer}</span>
+                                  </div>
+                                )}
+                              </div>
+                              ) : q.type === 'essay' ? (
+                              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-2">
+                                <div>
+                                  <span className="text-slate-500 font-semibold block mb-1">Bài làm của bạn:</span>
+                                  <p className="p-2.5 bg-white rounded-lg border border-slate-200 text-slate-800 whitespace-pre-wrap leading-relaxed">
+                                    {typeof q.userAns === 'object' ? (q.userAns?.text || 'Chưa nộp bài') : (q.userAns || 'Chưa nộp bài')}
+                                  </p>
+                                </div>
+                                {typeof q.userAns === 'object' && q.userAns?.aiResult && (
+                                  <div className="p-2.5 rounded-lg bg-purple-50 border border-purple-200 space-y-1">
+                                    <div className="flex items-center justify-between font-bold text-purple-900">
+                                      <span>Điểm số chấm tự động:</span>
+                                      <span>{q.userAns.aiResult.score}/{q.maxScore || 10} điểm</span>
+                                    </div>
+                                    {q.userAns.aiResult.feedback && (
+                                      <p className="text-[11px] text-purple-800 leading-relaxed pt-1">
+                                        {q.userAns.aiResult.feedback}
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+
+                              ) : (
+                              <div className="text-xs text-slate-600 font-medium">
+                                {q.explanation || 'Đã ghi nhận kết quả bài làm.'}
+                              </div>
+                          )}
+
+                              {/* Lời giải thích chi tiết nếu có */}
+                              {q.explanation && (
+                                <div className="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-start gap-1.5">
+                                  <span className="font-bold text-slate-700 shrink-0">Giải thích:</span>
+                                  <span className="leading-relaxed">{q.explanation}</span>
+                                </div>
                               )}
-                            </div>
 
-                          ) : (
-                            <div className="text-xs text-slate-600 font-medium">
-                              {q.explanation || 'Đã ghi nhận kết quả bài làm.'}
                             </div>
-                          )}
-
-                          {/* Lời giải thích chi tiết nếu có */}
-                          {q.explanation && (
-                            <div className="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-start gap-1.5">
-                              <span className="font-bold text-slate-700 shrink-0">Giải thích:</span>
-                              <span className="leading-relaxed">{q.explanation}</span>
-                            </div>
-                          )}
-
-                        </div>
                       </div>
-                    </div>
-                  );
+                      </div>
+                      );
                 })
               )}
-            </div>
+                    </div>
           </div>
 
-        </div>
+          </div>
       </main>
 
     </div>

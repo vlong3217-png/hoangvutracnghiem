@@ -44,12 +44,12 @@ function ExamRoomRoute({ onBack, onSubmitExam, isOpeningExam, onLoadedExam, curr
           setExamData(full);
           if (onLoadedExam) onLoadedExam(full);
         } else {
-          setLoadError('Không tìm thấy bài thi hoặc bài thi đã bị xóa.');
+          setLoadError('Không tìm thấy bài kiểm tra hoặc bài kiểm tra đã bị xóa.');
         }
       })
       .catch(err => {
         if (!isMounted) return;
-        setLoadError(err.message || 'Lỗi khi tải dữ liệu bài thi.');
+        setLoadError(err.message || 'Lỗi khi tải dữ liệu bài kiểm tra.');
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -62,7 +62,7 @@ function ExamRoomRoute({ onBack, onSubmitExam, isOpeningExam, onLoadedExam, curr
     return (
       <div className="fixed inset-0 z-50 bg-[#160413] flex flex-col items-center justify-center text-white">
         <div className="w-12 h-12 rounded-full border-4 border-white/20 border-t-[#d82a7a] animate-spin mb-3"></div>
-        <p className="text-sm font-bold tracking-wide">Đang tải đề thi...</p>
+        <p className="text-sm font-bold tracking-wide">Đang tải bài kiểm tra...</p>
       </div>
     );
   }
@@ -73,8 +73,8 @@ function ExamRoomRoute({ onBack, onSubmitExam, isOpeningExam, onLoadedExam, curr
         <div className="w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-2xl font-bold mb-4 border border-rose-500/30">
           ✕
         </div>
-        <h3 className="text-lg font-bold text-white mb-2">Không thể tải bài thi</h3>
-        <p className="text-xs text-slate-300 max-w-sm mb-6">{loadError || 'Đề thi không tồn tại.'}</p>
+        <h3 className="text-lg font-bold text-white mb-2">Không thể tải bài kiểm tra</h3>
+        <p className="text-xs text-slate-300 max-w-sm mb-6">{loadError || 'Bài kiểm tra không tồn tại.'}</p>
         <button
           onClick={onBack}
           className="px-5 py-2.5 bg-[#d82a7a] hover:bg-[#c2226b] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-md"
@@ -120,12 +120,12 @@ function ExamDetailRoute({ onPlayExam, onUpdateExam, onAddExam }) {
         if (full && full.id) {
           setExamData(full);
         } else {
-          setLoadError('Không tìm thấy bài thi hoặc bài thi đã bị xóa.');
+          setLoadError('Không tìm thấy bài kiểm tra hoặc bài kiểm tra đã bị xóa.');
         }
       })
       .catch(err => {
         if (!isMounted) return;
-        setLoadError(err.message || 'Lỗi khi tải dữ liệu bài thi.');
+        setLoadError(err.message || 'Lỗi khi tải dữ liệu bài kiểm tra.');
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -139,7 +139,7 @@ function ExamDetailRoute({ onPlayExam, onUpdateExam, onAddExam }) {
       <div className="flex-1 bg-white min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-8 select-none">
         <div className="flex flex-col items-center gap-3.5 p-8 rounded-2xl border border-slate-100 bg-slate-50/50 shadow-2xs max-w-sm text-center">
           <div className="w-10 h-10 rounded-full border-4 border-pink-100 border-t-[#d82a7a] animate-spin"></div>
-          <h4 className="text-sm font-bold text-slate-800">Đang tải đề thi...</h4>
+          <h4 className="text-sm font-bold text-slate-800">Đang tải bài kiểm tra...</h4>
         </div>
       </div>
     );
@@ -151,8 +151,8 @@ function ExamDetailRoute({ onPlayExam, onUpdateExam, onAddExam }) {
         <div className="w-14 h-14 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center text-xl font-bold mb-3 border border-rose-100">
           ✕
         </div>
-        <h4 className="text-sm font-bold text-slate-800 mb-1">Không tìm thấy đề thi</h4>
-        <p className="text-xs text-slate-500 mb-5">{loadError || 'Đề thi không tồn tại.'}</p>
+        <h4 className="text-sm font-bold text-slate-800 mb-1">Không tìm thấy bài kiểm tra</h4>
+        <p className="text-xs text-slate-500 mb-5">{loadError || 'Bài kiểm tra không tồn tại.'}</p>
         <button
           onClick={() => navigate('/manage')}
           className="px-4 py-2 bg-[#d82a7a] hover:bg-[#c2226b] text-white text-xs font-bold rounded-xl shadow-xs"
@@ -196,12 +196,12 @@ function ExamEditRoute({ onUpdateExam }) {
         if (full && full.id) {
           setExamData(full);
         } else {
-          setLoadError('Không tìm thấy bài thi để chỉnh sửa.');
+          setLoadError('Không tìm thấy bài kiểm tra để chỉnh sửa.');
         }
       })
       .catch(err => {
         if (!isMounted) return;
-        setLoadError(err.message || 'Lỗi khi tải dữ liệu bài thi.');
+        setLoadError(err.message || 'Lỗi khi tải dữ liệu bài kiểm tra.');
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -225,7 +225,7 @@ function ExamEditRoute({ onUpdateExam }) {
     return (
       <div className="flex-1 bg-white min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-8 text-center">
         <h4 className="text-sm font-bold text-slate-800 mb-1">Không thể mở trang chỉnh sửa</h4>
-        <p className="text-xs text-slate-500 mb-5">{loadError || 'Đề thi không tồn tại.'}</p>
+        <p className="text-xs text-slate-500 mb-5">{loadError || 'Bài kiểm tra không tồn tại.'}</p>
         <button
           onClick={() => navigate('/manage')}
           className="px-4 py-2 bg-[#d82a7a] hover:bg-[#c2226b] text-white text-xs font-bold rounded-xl shadow-xs"
@@ -368,7 +368,7 @@ export default function App() {
     const handleBeforeUnload = (e) => {
       if (isExamRoomPath || isResultPath) {
         e.preventDefault();
-        e.returnValue = 'Bạn có muốn thoát khỏi phòng thi? Mọi tiến trình bài làm có thể bị gián đoạn.';
+        e.returnValue = 'Bạn có muốn thoát khỏi bài kiểm tra? Mọi tiến trình bài làm có thể bị gián đoạn.';
         return e.returnValue;
       }
     };
@@ -426,7 +426,7 @@ export default function App() {
     const normalized = {
       ...updatedExam,
       totalQuestions: totalQ,
-      statusBadge: `${totalQ} Qs`,
+      statusBadge: `${totalQ} câu`,
       updatedAt: new Date().toISOString()
     };
     setExams(prev => {
@@ -456,7 +456,7 @@ export default function App() {
   };
 
   const handleDeleteExam = async (examId) => {
-    if (window.confirm("Bạn có chắc chắn muốn xóa hoạt động này?")) {
+    if (window.confirm("Bạn có chắc chắn muốn xóa bài kiểm tra này?")) {
       setExams(exams.filter(e => e.id !== examId));
       // Xóa trực tiếp khỏi CSDL Neon
       await deleteExamApi(examId);
@@ -502,7 +502,7 @@ export default function App() {
     if (fullExam) {
       await submitExamResult({
         examId: fullExam.id,
-        username: currentUser?.name || currentUser?.email || 'Thí sinh',
+        username: currentUser?.name || currentUser?.email || 'Người học',
         score: enrichedResult.score || 0,
         accuracyPercent: enrichedResult.accuracyPercent || 0,
         timeSpentSeconds: enrichedResult.timeSpent || 0,
@@ -569,13 +569,13 @@ export default function App() {
                   ? 'text-slate-900 font-bold border-l-2 border-[#d82a7a] bg-pink-50/20'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
-              title="Trang chủ - Quản lý danh sách đề thi"
+              title="Trang chủ - Quản lý danh sách bài kiểm tra"
             >
               <Home className={`w-5 h-5 ${location.pathname === '/manage' || location.pathname.startsWith('/manage/exam') ? 'text-[#d82a7a]' : 'text-slate-500'}`} />
               <span className="scale-90 font-bold">Trang chủ</span>
             </button>
 
-            {/* Mục Học sinh (Quản lý các lớp học & sinh viên) chuẩn theo Ảnh 1 & 2 */}
+            {/* Mục Người học (Quản lý các lớp học & danh sách người học) */}
             <button
               onClick={() => navigate('/classes')}
               className={`flex flex-col items-center gap-1 text-[10px] w-full py-2.5 transition-all cursor-pointer ${
@@ -583,10 +583,10 @@ export default function App() {
                   ? 'text-slate-900 font-bold border-l-2 border-[#d82a7a] bg-pink-50/20'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
-              title="Học sinh - Các lớp học của tôi"
+              title="Người học - Các lớp học của tôi"
             >
               <Users className={`w-5 h-5 ${location.pathname.startsWith('/classes') ? 'text-[#d82a7a]' : 'text-slate-500'}`} />
-              <span className="scale-90 font-bold">Học sinh</span>
+              <span className="scale-90 font-bold">Người học</span>
             </button>
           </div>
 
@@ -632,7 +632,7 @@ export default function App() {
             }`}
           >
             <Users className="w-5 h-5" />
-            <span className="text-[10px]">Học sinh</span>
+            <span className="text-[10px]">Người học</span>
           </button>
 
           <div className="flex items-center gap-2 px-2.5 py-1 bg-slate-100 rounded-full text-slate-800 text-xs font-semibold">
@@ -821,11 +821,11 @@ export default function App() {
         </button>
       )}
 
-      {/* Overlay hiệu ứng đang tải đề thi khi click vào phòng thi */}
+      {/* Overlay hiệu ứng đang tải bài kiểm tra khi click vào làm bài */}
       {isOpeningExam && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex flex-col items-center justify-center text-white animate-in fade-in duration-200">
           <div className="w-12 h-12 rounded-full border-4 border-white/20 border-t-[#d82a7a] animate-spin mb-3"></div>
-          <p className="text-sm font-bold tracking-wide">Đang tải đề thi...</p>
+          <p className="text-sm font-bold tracking-wide">Đang tải bài kiểm tra...</p>
         </div>
       )}
     </div>

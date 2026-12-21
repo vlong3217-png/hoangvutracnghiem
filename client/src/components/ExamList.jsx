@@ -115,13 +115,13 @@ export default function ExamList({ exams, currentUser, onSelectExam, onOpenTeach
             </span>
           </div>
 
-          {/* Ô tìm kiếm "Tìm quiz" */}
+          {/* Ô tìm kiếm "Tìm bài kiểm tra" */}
           <div className="relative w-full max-w-[200px] sm:max-w-xs md:max-w-sm">
             <input 
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm quiz..."
+              placeholder="Tìm bài kiểm tra..."
               className="w-full pl-3 sm:pl-4 pr-8 sm:pr-9 py-1 sm:py-1.5 bg-slate-50 hover:bg-slate-100 focus:bg-white text-xs text-slate-800 border border-slate-200 rounded-full focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all"
             />
             <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 cursor-pointer" />
@@ -200,17 +200,17 @@ export default function ExamList({ exams, currentUser, onSelectExam, onOpenTeach
             </div>
             <h2 className="text-lg font-bold text-slate-800 mb-1">
               {activeTab === 'completed' 
-                ? 'Chưa có bài thi nào hoàn thành' 
+                ? 'Chưa có bài kiểm tra nào hoàn thành' 
                 : (isStudent && accessibleExams.length === 0 
-                    ? 'Chưa có đề thi nào được giao' 
-                    : 'Chưa có đề thi nào')}
+                    ? 'Chưa có bài kiểm tra nào được giao' 
+                    : 'Chưa có bài kiểm tra nào')}
             </h2>
             <p className="text-xs text-slate-500 max-w-sm">
               {activeTab === 'completed' 
-                ? 'Hãy hoàn thành các bài thi ở mục "Đang chạy" để theo dõi kết quả tại đây!'
+                ? 'Hãy hoàn thành các bài kiểm tra ở mục "Đang chạy" để theo dõi kết quả tại đây!'
                 : (isStudent && accessibleExams.length === 0
-                    ? `Hiện giáo viên chưa giao đề thi nào cho lớp ${studentClassName ? `"${studentClassName}"` : 'của bạn'}. Khi giáo viên giao bài, đề thi sẽ tự động xuất hiện tại đây.`
-                    : 'Hiện không có bài thi nào phù hợp với bộ lọc tìm kiếm.')}
+                    ? `Hiện chưa có bài kiểm tra nào được giao cho lớp ${studentClassName ? `"${studentClassName}"` : 'của bạn'}. Khi được giao, bài kiểm tra sẽ tự động xuất hiện tại đây.`
+                    : 'Hiện không có bài kiểm tra nào phù hợp với bộ lọc tìm kiếm.')}
             </p>
           </div>
         ) : (
@@ -254,9 +254,9 @@ export default function ExamList({ exams, currentUser, onSelectExam, onOpenTeach
                     </div>
                   )}
 
-                  {/* Badge số lượng thẻ / câu hỏi góc dưới bên trái của banner */}
+                  {/* Badge số lượng câu hỏi góc dưới bên trái của banner */}
                   <div className="absolute bottom-2 left-2.5 bg-black/60 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded shadow-xs">
-                    {exam.statusBadge || `${exam.questions?.length || exam.totalQuestions} Qs`}
+                    {`${exam.questions?.length ?? exam.totalQuestions ?? 0} câu`}
                   </div>
                 </div>
 

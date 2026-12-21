@@ -72,7 +72,7 @@ export default async function handler(req, res) {
             updated_at = CURRENT_TIMESTAMP
         `, [
           examId, 
-          title || 'Đề thi mới', 
+          title || 'Bài kiểm tra mới', 
           description || '', 
           subject || 'Khoa học', 
           difficulty || 'Đại học', 
@@ -124,7 +124,7 @@ export default async function handler(req, res) {
         }
 
         await client.query('COMMIT');
-        return res.status(200).json({ success: true, message: 'Đã tạo đề thi thành công', examId });
+        return res.status(200).json({ success: true, message: 'Đã tạo bài kiểm tra thành công', examId });
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;
@@ -205,7 +205,7 @@ export default async function handler(req, res) {
         }
 
         await client.query('COMMIT');
-        return res.status(200).json({ success: true, message: 'Cập nhật đề thi thành công' });
+        return res.status(200).json({ success: true, message: 'Cập nhật bài kiểm tra thành công' });
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;
@@ -219,7 +219,7 @@ export default async function handler(req, res) {
       const examIdToDelete = req.query.examId || id;
       if (examIdToDelete) {
         await pool.query('DELETE FROM exams WHERE id = $1', [examIdToDelete]);
-        return res.status(200).json({ success: true, message: 'Đã xóa đề thi' });
+        return res.status(200).json({ success: true, message: 'Đã xóa bài kiểm tra' });
       }
       return res.status(400).json({ success: false, message: 'Thiếu examId để xóa' });
     }
@@ -228,7 +228,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && id) {
       const examRes = await pool.query('SELECT * FROM exams WHERE id = $1', [id]);
       if (examRes.rows.length === 0) {
-        return res.status(404).json({ success: false, message: 'Không tìm thấy đề thi' });
+        return res.status(404).json({ success: false, message: 'Không tìm thấy bài kiểm tra' });
       }
 
       const exam = examRes.rows[0];
@@ -292,7 +292,7 @@ export default async function handler(req, res) {
         retryWrongAnswers: Boolean(row.retry_wrong_answers),
         assigned_classes: parseAssignedClasses(row.assigned_classes),
         totalQuestions: parseInt(row.question_count, 10),
-        statusBadge: `${row.question_count} Qs`,
+        statusBadge: `${row.question_count} câu`,
         theme: themes[idx % themes.length],
         author: row.subject ? `Bộ môn ${row.subject}` : 'Giáo viên',
         className: row.description || 'Lớp học phần',

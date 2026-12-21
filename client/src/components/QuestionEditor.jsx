@@ -56,12 +56,12 @@ const QUESTION_TYPES = [
   },
   {
     id: 'multiple',
-    name: 'Chọn nhiều đáp án đúng',
+    name: 'Chọn nhiều đáp án',
     tag: 'Nâng cao',
     badgeColor: 'bg-blue-100 text-blue-800',
     icon: CheckSquare,
     iconColor: 'bg-blue-600 text-white',
-    desc: 'Cho phép thí sinh chọn 2 hoặc nhiều phương án đúng cùng lúc.'
+    desc: 'Cho phép người học chọn 2 hoặc nhiều phương án đúng cùng lúc.'
   },
   {
     id: 'true_false_multi',
@@ -74,7 +74,7 @@ const QUESTION_TYPES = [
   },
   {
     id: 'categorize',
-    name: 'Phân loại vào cột',
+    name: 'Phân loại cột',
     tag: 'Tương tác trực quan',
     badgeColor: 'bg-amber-100 text-amber-800',
     icon: Layers,
@@ -83,7 +83,7 @@ const QUESTION_TYPES = [
   },
   {
     id: 'drag_drop',
-    name: 'Kéo thả khớp câu / Ghép nối',
+    name: 'Ghép nối',
     tag: 'Tương tác trực quan',
     badgeColor: 'bg-rose-100 text-rose-800',
     icon: GripHorizontal,
@@ -92,21 +92,21 @@ const QUESTION_TYPES = [
   },
   {
     id: 'short_answer',
-    name: 'Điền từ / Trả lời ngắn',
+    name: 'Trả lời ngắn',
     tag: 'Tư duy',
     badgeColor: 'bg-indigo-100 text-indigo-800',
     icon: Edit3,
     iconColor: 'bg-indigo-600 text-white',
-    desc: 'Thí sinh tự gõ câu trả lời ngắn vào ô nhập. Hệ thống tự động so khớp từ khóa.'
+    desc: 'Người học tự gõ câu trả lời ngắn vào ô nhập. Hệ thống tự động so khớp từ khóa.'
   },
   {
     id: 'essay',
-    name: 'Tự luận (Chấm điểm AI)',
+    name: 'Tự luận',
     tag: 'Tích hợp Gemini AI',
     badgeColor: 'bg-pink-100 text-pink-800',
     icon: Sparkles,
     iconColor: 'bg-pink-600 text-white',
-    desc: 'Thí sinh làm bài tự luận. Gemini AI tự động chấm theo dàn ý và barem điểm.'
+    desc: 'Người học làm bài tự luận. Gemini AI tự động chấm theo dàn ý và barem điểm.'
   }
 ];
 
@@ -1577,7 +1577,7 @@ export default function QuestionEditor({ question, onSave, onCancel }) {
                 rows={3}
                 value={sampleAnswer}
                 onChange={(e) => setSampleAnswer(e.target.value)}
-                placeholder="Nhập các luận điểm, từ khóa cốt lõi cần có trong bài làm của sinh viên..."
+                placeholder="Nhập các luận điểm, từ khóa cốt lõi cần có trong bài làm của người học..."
                 className="w-full bg-white/10 border border-white/20 rounded-xl p-3 text-white text-sm outline-none focus:border-pink-400 resize-none leading-relaxed"
               />
             </div>
