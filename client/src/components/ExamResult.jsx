@@ -382,7 +382,12 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                   {q.categories.map((cat, cIdx) => (
                                     <div key={cIdx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                                      <span className="font-bold text-slate-800 block mb-1.5">Cột: {cat.name || cat.title}</span>
+                                      <div className="flex items-center gap-2 mb-1.5">
+                                        <span className="w-5 h-5 rounded-md bg-slate-200/80 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">
+                                          {cIdx + 1}
+                                        </span>
+                                        <span className="font-bold text-slate-800">{cat.name || cat.title}</span>
+                                      </div>
                                       <div className="space-y-1">
                                         {(((q.userAns || {})[cat.id]) || []).map((uItem, uIdx) => {
                                           const originalItem = (q.items || []).find(it => it.id === uItem.id || it.text === uItem.text);

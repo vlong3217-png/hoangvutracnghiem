@@ -946,9 +946,14 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
 
                           return (
                             <div key={cIdx} className={`p-2.5 rounded-xl ${colColor.bg} border ${colColor.border}`}>
-                              <div className="flex items-center justify-between mb-1.5">
-                                <span className={`font-bold ${colColor.text}`}>Cột: {cat.name || cat.title}</span>
-                                <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${colColor.badge}`}>
+                              <div className="flex items-center justify-between mb-1.5 gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className={`w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 ${colColor.badge}`}>
+                                    {cIdx + 1}
+                                  </span>
+                                  <span className={`font-bold truncate ${colColor.text}`}>{cat.name || cat.title}</span>
+                                </div>
+                                <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold shrink-0 ${colColor.badge}`}>
                                   {catItems.length}
                                 </span>
                               </div>
