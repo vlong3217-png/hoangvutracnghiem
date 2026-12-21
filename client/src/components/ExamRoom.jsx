@@ -76,9 +76,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const [showInstantAnswer, setShowInstantAnswer] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [confirmResetInExit, setConfirmResetInExit] = useState(false);
   const [isImageZoomed, setIsImageZoomed] = useState(false);
-  const [restoredBanner, setRestoredBanner] = useState(() => {
-    return Boolean(saved && (saved.currentIdx > 0 || Object.keys(saved.selectedAnswers || {}).length > 0));
+  const [showResumeModal, setShowResumeModal] = useState(() => {
+    return Boolean(saved && (saved.currentIdx > 0 || Object.keys(saved.selectedAnswers || {}).length > 0 || saved.isRetryRound));
   });
 
   // STATE DANH SÁCH CÁC CÂU HỎI ĐÃ BỎ QUA ĐỂ LÀM LẠI
@@ -104,7 +105,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   );
   const backupWrongAnswersRef = useRef(backupWrongAnswers);
   const [retryRoundStep, setRetryRoundStep] = useState(0);
-  const [retryRoundBanner, setRetryRoundBanner] = useState(false);
 
   useEffect(() => {
     skippedIdsRef.current = skippedQuestionIds;
@@ -126,13 +126,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     backupWrongAnswersRef.current = backupWrongAnswers;
   }, [backupWrongAnswers]);
 
-  useEffect(() => {
-    if (retryRoundBanner) {
-      const timer = setTimeout(() => setRetryRoundBanner(false), 4500);
-      return () => clearTimeout(timer);
-    }
-  }, [retryRoundBanner]);
-
   const markQuestionCompleted = (qId) => {
     if (qId === undefined || qId === null) return;
     if (skippedIdsRef.current.includes(qId)) {
@@ -147,37 +140,36 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     }
   };
 
-  // Tự động ẩn banner khôi phục sau 5 giây
-  useEffect(() => {
-    if (restoredBanner) {
-      const timer = setTimeout(() => setRestoredBanner(false), 5000);
-      return () => clearTimeout(timer);
+  // Đặt lại toàn bộ tiến độ bài kiểm tra về Câu 1
+  const performResetProgress = () => {
+    if (submitTimersRef.current?.length > 0) {
+      submitTimersRef.current.forEach(t => clearTimeout(t));
+      submitTimersRef.current = [];
     }
-  }, [restoredBanner]);
-
-  // Đặt lại bài thi từ đầu nếu học sinh muốn
-  const handleResetProgress = () => {
-    if (window.confirm('Bạn có chắc chắn muốn làm lại từ câu đầu tiên? Tiến độ làm bài hiện tại sẽ được đặt lại.')) {
-      clearExamProgress(currentUser, exam.id);
-      selectedAnswersRef.current = {};
-      skippedIdsRef.current = [];
-      isRetryRoundRef.current = false;
-      retryQueueIdsRef.current = [];
-      retriedDoneIdsRef.current = [];
-      backupWrongAnswersRef.current = {};
-      setSelectedAnswers({});
-      setSkippedQuestionIds([]);
-      setIsRetryRound(false);
-      setRetryQueueIds([]);
-      setRetriedDoneIds([]);
-      setBackupWrongAnswers({});
-      setRetryRoundBanner(false);
-      setCurrentIdx(0);
-      setScore(0);
-      setStreak(0);
-      setMaxStreak(0);
-      setRestoredBanner(false);
-    }
+    clearExamProgress(currentUser, exam.id);
+    selectedAnswersRef.current = {};
+    skippedIdsRef.current = [];
+    isRetryRoundRef.current = false;
+    retryQueueIdsRef.current = [];
+    retriedDoneIdsRef.current = [];
+    backupWrongAnswersRef.current = {};
+    scoreRef.current = 0;
+    streakRef.current = 0;
+    maxStreakRef.current = 0;
+    setSelectedAnswers({});
+    setSkippedQuestionIds([]);
+    setIsRetryRound(false);
+    setRetryQueueIds([]);
+    setRetriedDoneIds([]);
+    setBackupWrongAnswers({});
+    setCurrentIdx(0);
+    setRetryRoundStep(prev => prev + 1);
+    setScore(0);
+    setStreak(0);
+    setMaxStreak(0);
+    setShowResumeModal(false);
+    setShowExitConfirm(false);
+    setConfirmResetInExit(false);
   };
 
   // Refs giữ trạng thái mới nhất để tránh stale closure trong setTimeout
@@ -1293,7 +1285,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   // - Phím Enter để nộp đáp án cho câu nhiều đáp án, Phân loại cột và Kéo thả
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (answeredState || showSkippedModal || showExitConfirm || showApiKeyModal) return;
+      if (answeredState || showSkippedModal || showExitConfirm || showResumeModal || showApiKeyModal) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       const activeEl = document.activeElement;
@@ -1344,6 +1336,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     answeredState,
     showSkippedModal,
     showExitConfirm,
+    showResumeModal,
     showApiKeyModal,
     currentQ,
     multiSelectedOpts,
@@ -1517,7 +1510,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     isRetryRoundRef.current = true;
     setIsRetryRound(true);
     setRetryRoundStep(prev => prev + 1);
-    setRetryRoundBanner(true);
 
     const firstWrongIdx = questions.findIndex(q => q.id === wrongIds[0]);
     setSlideDirection('next');
@@ -1937,7 +1929,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowExitConfirm(true)}
+            onClick={() => {
+              setConfirmResetInExit(false);
+              setShowExitConfirm(true);
+            }}
             className="w-8 h-8 rounded-lg bg-transparent hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
             title="Thoát bài kiểm tra"
           >
@@ -1945,50 +1940,6 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
           </button>
         </div>
       </header>
-
-      {/* BANNER THÔNG BÁO KHÔI PHỤC TIẾN ĐỘ */}
-      {restoredBanner && (
-        <div className="bg-purple-950/90 border-b border-purple-500/30 px-4 py-2 text-white text-xs flex items-center justify-between animate-in fade-in duration-200">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-            <span>
-              Đã khôi phục tiến độ làm bài: Đang ở <strong>câu {currentIdx + 1}/{questions.length}</strong> (Đã trả lời {Object.keys(selectedAnswers).length}/{questions.length} câu - {questions.length > 0 ? Math.round((Object.keys(selectedAnswers).length / questions.length) * 100) : 0}%)
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleResetProgress}
-              className="text-amber-300 hover:text-amber-200 underline text-[11px] font-semibold cursor-pointer"
-            >
-              Làm lại từ đầu
-            </button>
-            <button
-              onClick={() => setRestoredBanner(false)}
-              className="text-white/60 hover:text-white p-0.5 cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* THÔNG BÁO BẮT ĐẦU VÒNG LÀM LẠI CÂU SAI (NỀN TRẮNG GỌN GÀNG) */}
-      {retryRoundBanner && isRetryRound && (
-        <div className="bg-white border-b border-slate-200 px-4 py-2 text-slate-800 text-xs flex items-center justify-between shadow-sm animate-in fade-in duration-200 z-20">
-          <div className="flex items-center gap-2 font-semibold">
-            <RotateCcw className="w-3.5 h-3.5 text-[#d82a7a] shrink-0" />
-            <span>
-              Vòng làm lại câu sai: Bạn có <strong>{retryQueueIds.length} câu</strong> chưa chính xác. Mỗi câu chỉ được làm lại 1 lần duy nhất!
-            </span>
-          </div>
-          <button
-            onClick={() => setRetryRoundBanner(false)}
-            className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer ml-2"
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       {/* 2. BODY KHÔNG GIAN BÀI THI CHÍNH (CÓ HIỆU ỨNG CHUYỂN CÂU HỎI TRƯỢT MƯỢT MÀ) */}
       <main
@@ -3135,31 +3086,108 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         </div>
       )}
 
-      {/* MODAL THOÁT KHỎI BÀI KIỂM TRA */}
-      {showExitConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-black/40 backdrop-blur-xl border border-white/20 rounded-2xl sm:rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-in fade-in zoom-in-95">
-            <h3 className="text-lg sm:text-xl font-bold text-white mb-2">Tạm dừng bài kiểm tra?</h3>
+      {/* POP-UP KÍNH MỜ TIẾP TỤC TIẾN ĐỘ ĐANG LÀM DỞ */}
+      {showResumeModal && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-black/45 backdrop-blur-xl border border-white/20 rounded-2xl sm:rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-in fade-in zoom-in-95">
+            <h3 className="text-lg sm:text-xl font-bold text-white mb-2">Tiếp tục bài kiểm tra?</h3>
             <p className="text-xs sm:text-sm text-slate-300 mb-6 leading-relaxed">
-              Tiến độ của bạn <span className="text-white font-bold">({questions.length > 0 ? Math.round((Object.keys(selectedAnswers).length / questions.length) * 100) : 0}%)</span> đã được lưu tự động. Bạn có thể quay lại làm tiếp bất kỳ lúc nào!
+              {isRetryRound ? (
+                <>
+                  Bạn đang làm dở vòng <span className="text-white font-bold">Làm lại câu sai ({Math.max(1, retryQueueIds.indexOf(currentQ.id) + 1)}/{retryQueueIds.length})</span>.
+                </>
+              ) : (
+                <>
+                  Tiến độ đã lưu: <span className="text-white font-bold">{Object.keys(selectedAnswers).length}/{questions.length} câu ({questions.length > 0 ? Math.round((Object.keys(selectedAnswers).length / questions.length) * 100) : 0}%)</span>.
+                </>
+              )}
             </p>
             <div className="flex items-center justify-center gap-3">
               <button
-                onClick={() => setShowExitConfirm(false)}
-                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer backdrop-blur-xs"
+                type="button"
+                onClick={performResetProgress}
+                className="flex-1 py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white border border-white/15 transition-all cursor-pointer backdrop-blur-xs"
               >
-                Tiếp tục làm bài
+                Làm lại từ đầu
               </button>
               <button
-                onClick={() => {
-                  setShowExitConfirm(false);
-                  onBack();
-                }}
-                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer backdrop-blur-xs"
+                type="button"
+                autoFocus
+                onClick={() => setShowResumeModal(false)}
+                className="flex-1 py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-900 shadow-lg transition-all cursor-pointer"
               >
-                Lưu & Thoát ra
+                Tiếp tục
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL THOÁT / TẠM DỪNG BÀI KIỂM TRA */}
+      {showExitConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-black/45 backdrop-blur-xl border border-white/20 rounded-2xl sm:rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-in fade-in zoom-in-95">
+            {!confirmResetInExit ? (
+              <>
+                <h3 className="text-lg sm:text-xl font-bold text-white mb-2">Tạm dừng bài kiểm tra?</h3>
+                <p className="text-xs sm:text-sm text-slate-300 mb-6 leading-relaxed">
+                  Tiến độ của bạn <span className="text-white font-bold">({questions.length > 0 ? Math.round((Object.keys(selectedAnswers).length / questions.length) * 100) : 0}%)</span> đã được lưu tự động. Bạn có thể quay lại làm tiếp bất kỳ lúc nào!
+                </p>
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowExitConfirm(false)}
+                    className="flex-1 py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-900 shadow-lg transition-all cursor-pointer"
+                  >
+                    Tiếp tục
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExitConfirm(false);
+                      onBack();
+                    }}
+                    className="flex-1 py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer backdrop-blur-xs"
+                  >
+                    Lưu & Thoát ra
+                  </button>
+                </div>
+
+                {(currentIdx > 0 || Object.keys(selectedAnswers).length > 0 || isRetryRound) && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetInExit(true)}
+                    className="w-full mt-2.5 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 border border-white/10 hover:border-rose-400/30 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Làm lại từ đầu</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <h3 className="text-lg sm:text-xl font-bold text-white mb-2">Làm lại từ đầu?</h3>
+                <p className="text-xs sm:text-sm text-slate-300 mb-6 leading-relaxed">
+                  Toàn bộ tiến độ hiện tại sẽ được đặt lại để bạn bắt đầu mới từ <span className="text-white font-bold">Câu 1</span>.
+                </p>
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetInExit(false)}
+                    className="flex-1 py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer backdrop-blur-xs"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={performResetProgress}
+                    className="flex-1 py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-500 hover:bg-rose-600 text-white shadow-lg transition-all cursor-pointer"
+                  >
+                    Làm lại từ đầu
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
