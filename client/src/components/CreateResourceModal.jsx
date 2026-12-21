@@ -300,8 +300,10 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-0 sm:pl-9">
           {q.categories.map((cat, cIdx) => (
             <div key={cIdx} className="p-2.5 bg-white border border-slate-200 rounded-xl text-xs shadow-2xs">
-              <div className="font-bold text-slate-800 pb-1.5 mb-2 border-b border-slate-100 flex items-center gap-1.5">
-                <span>📁</span>
+              <div className="font-bold text-slate-800 pb-1.5 mb-2 border-b border-slate-100 flex items-center gap-2">
+                <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">
+                  {cIdx + 1}
+                </span>
                 <span>{cat.name}</span>
               </div>
               <div className="space-y-1 text-slate-600">
