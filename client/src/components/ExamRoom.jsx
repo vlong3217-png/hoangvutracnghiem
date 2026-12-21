@@ -1878,7 +1878,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                     type="button"
                                     disabled={!partInputText.trim()}
                                     onClick={() => handleSelectFillBlankPart(currentPartKey, partInputText)}
-                                    className="h-14 sm:h-16 px-5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 disabled:opacity-30 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+                                    className="h-14 sm:h-16 px-5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 disabled:opacity-30 disabled:cursor-not-allowed text-white font-bold text-sm flex md:hidden items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
                                   >
                                     <Send className="w-4 h-4" />
                                     <span>Xác nhận</span>
@@ -1927,20 +1927,20 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                     type="button"
                                     disabled={showEvaluated}
                                     onClick={() => handleSelectTrueFalsePart(currentPartKey, true)}
-                                    className={`h-14 sm:h-20 rounded-2xl text-white font-black text-lg sm:text-2xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${trueBtnBg} ${trueExtra}`}
+                                    className={`h-24 sm:h-32 md:h-36 lg:h-40 rounded-2xl sm:rounded-3xl text-white font-black text-xl sm:text-2xl md:text-3xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${trueBtnBg} ${trueExtra}`}
                                   >
                                     <span>ĐÚNG</span>
-                                    {userVal === true && <Check className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3]" />}
+                                    {userVal === true && <Check className="w-5 h-5 sm:w-7 sm:h-7 stroke-[3]" />}
                                   </button>
 
                                   <button
                                     type="button"
                                     disabled={showEvaluated}
                                     onClick={() => handleSelectTrueFalsePart(currentPartKey, false)}
-                                    className={`h-14 sm:h-20 rounded-2xl text-white font-black text-lg sm:text-2xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${falseBtnBg} ${falseExtra}`}
+                                    className={`h-24 sm:h-32 md:h-36 lg:h-40 rounded-2xl sm:rounded-3xl text-white font-black text-xl sm:text-2xl md:text-3xl shadow-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${falseBtnBg} ${falseExtra}`}
                                   >
                                     <span>SAI</span>
-                                    {userVal === false && <Check className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3]" />}
+                                    {userVal === false && <Check className="w-5 h-5 sm:w-7 sm:h-7 stroke-[3]" />}
                                   </button>
                                 </div>
                               );
