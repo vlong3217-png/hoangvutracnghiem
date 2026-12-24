@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
@@ -54,9 +54,17 @@ function normalizeQuestionText(str) {
     .trim();
 }
 
+const DEFAULT_UNTITLED_EXAM = 'Bài kiểm tra không có tiêu đề';
+
 export default function CreateResourceModal({ onBack, onSaveExam, initialExam }) {
   const navigate = useNavigate();
-  const [examTitle, setExamTitle] = useState(initialExam?.title || 'Bài kiểm tra không có tiêu đề');
+  const examIdRef = useRef(initialExam?.id || `exam-${Date.now()}`);
+  const isSavingRef = useRef(false);
+  const selectAllOnMouseUpRef = useRef(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const [showUnsavedExitModal, setShowUnsavedExitModal] = useState(false);
+
+  const [examTitle, setExamTitle] = useState(initialExam?.title || DEFAULT_UNTITLED_EXAM);
   const [subject, setSubject] = useState(initialExam?.subject || 'Khoa học Xã hội');
   const [level, setLevel] = useState(initialExam?.level || initialExam?.difficulty || 'Đại học');
   const [duration, setDuration] = useState(initialExam?.duration || initialExam?.durationMinutes || 30);
@@ -114,32 +122,13 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     const toNum = targetIndex + 1;
 
     setQuestions(updatedQuestions);
+    setIsDirty(true);
     setDraggedIndex(null);
     setDragOverIndex(null);
 
-    // Tự động đồng bộ ngay vào CSDL và hệ thống
-    if (onSaveExam) {
-      const autoSavedExam = {
-        ...initialExam,
-        id: initialExam?.id || `exam-${Date.now()}`,
-        title: examTitle.trim() || 'Bài kiểm tra không có tiêu đề',
-        subject: subject || 'Khoa học',
-        level: level || 'Đại học',
-        difficulty: level || 'Đại học',
-        duration: Number(duration) || 30,
-        durationMinutes: Number(duration) || 30,
-        shuffleQuestions: Boolean(shuffleQuestions),
-        shuffleAnswers: Boolean(shuffleAnswers),
-        retryWrongAnswers: Boolean(retryWrongAnswers),
-        totalQuestions: updatedQuestions.length,
-        questions: updatedQuestions
-      };
-      onSaveExam(autoSavedExam).catch(err => console.warn('Lỗi lưu ngầm:', err));
-    }
-
     // Bật popup thông báo thành công
     setReorderToast({
-      message: `Đã chuyển Câu ${fromNum} sang vị trí Câu ${toNum} và lưu thành công!`,
+      message: `Đã chuyển Câu ${fromNum} sang vị trí Câu ${toNum}!`,
       from: fromNum,
       to: toNum
     });
@@ -167,30 +156,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     const toNum = toIndex + 1;
 
     setQuestions(updatedQuestions);
-
-    // Tự động đồng bộ ngay vào CSDL và hệ thống
-    if (onSaveExam) {
-      const autoSavedExam = {
-        ...initialExam,
-        id: initialExam?.id || `exam-${Date.now()}`,
-        title: examTitle.trim() || 'Bài kiểm tra không có tiêu đề',
-        subject: subject || 'Khoa học',
-        level: level || 'Đại học',
-        difficulty: level || 'Đại học',
-        duration: Number(duration) || 30,
-        durationMinutes: Number(duration) || 30,
-        shuffleQuestions: Boolean(shuffleQuestions),
-        shuffleAnswers: Boolean(shuffleAnswers),
-        retryWrongAnswers: Boolean(retryWrongAnswers),
-        totalQuestions: updatedQuestions.length,
-        questions: updatedQuestions
-      };
-      onSaveExam(autoSavedExam).catch(err => console.warn('Lỗi lưu ngầm:', err));
-    }
+    setIsDirty(true);
 
     // Bật popup thông báo thành công
     setReorderToast({
-      message: `Đã chuyển Câu ${fromNum} sang vị trí Câu ${toNum} và lưu thành công!`,
+      message: `Đã chuyển Câu ${fromNum} sang vị trí Câu ${toNum}!`,
       from: fromNum,
       to: toNum
     });
@@ -459,27 +429,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     return (
       <QuestionEditor
         question={editingQuestion}
-        onSave={async (updatedQ) => {
+        onSave={(updatedQ) => {
           const updated = questions.map(q => q.id === updatedQ.id ? updatedQ : q);
           setQuestions(updated);
+          setIsDirty(true);
           setEditingQuestion(null);
-          if (onSaveExam && initialExam?.id) {
-            const autoSavedExam = {
-              ...initialExam,
-              title: examTitle.trim() || 'Bài kiểm tra không có tiêu đề',
-              subject,
-              level,
-              difficulty: level,
-              duration: Number(duration) || 30,
-              durationMinutes: Number(duration) || 30,
-              shuffleQuestions: Boolean(shuffleQuestions),
-              shuffleAnswers: Boolean(shuffleAnswers),
-              retryWrongAnswers: Boolean(retryWrongAnswers),
-              totalQuestions: updated.length,
-              questions: updated
-            };
-            await onSaveExam(autoSavedExam).catch(err => console.warn('Lỗi lưu ngầm:', err));
-          }
         }}
         onCancel={() => setEditingQuestion(null)}
       />
@@ -544,6 +498,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     }
 
     setQuestions([...questions, newQ]);
+    setIsDirty(true);
     setEditingQuestion(newQ);
   };
 
@@ -674,35 +629,18 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
 
     const updatedQuestions = [...questions, ...formatted];
     setQuestions(updatedQuestions);
+    setIsDirty(true);
     setShowImportModal(false);
     setImportedPreviewList(null);
     setUploadedFileName('');
     setImportStatus('');
-
-    // Tự động đồng bộ ngay vào CSDL nếu có onSaveExam
-    if (onSaveExam) {
-      const autoSavedExam = {
-        ...initialExam,
-        id: initialExam?.id || `exam-${Date.now()}`,
-        title: examTitle.trim() || 'Bài kiểm tra không có tiêu đề',
-        subject: subject || 'Khoa học Xã hội',
-        level: level || 'Đại học',
-        difficulty: level || 'Đại học',
-        duration: Number(duration) || 30,
-        durationMinutes: Number(duration) || 30,
-        shuffleQuestions: Boolean(shuffleQuestions),
-        shuffleAnswers: Boolean(shuffleAnswers),
-        retryWrongAnswers: Boolean(retryWrongAnswers),
-        totalQuestions: updatedQuestions.length,
-        questions: updatedQuestions
-      };
-      onSaveExam(autoSavedExam).catch(err => console.warn('Lỗi lưu ngầm:', err));
-    }
   };
 
-  // 3. Hoàn tất và xuất bản bài thi
+  // 3. Hoàn tất và lưu bài kiểm tra (chỉ lưu duy nhất khi bấm nút Lưu)
   const handlePublish = async () => {
-    if (!examTitle.trim()) {
+    if (isSavingRef.current) return;
+    const finalTitle = examTitle.trim() || DEFAULT_UNTITLED_EXAM;
+    if (!finalTitle) {
       alert('Vui lòng nhập tên bài kiểm tra!');
       return;
     }
@@ -713,8 +651,8 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
 
     const savedExam = {
       ...initialExam,
-      id: initialExam?.id || `exam-${Date.now()}`,
-      title: examTitle.trim(),
+      id: examIdRef.current,
+      title: finalTitle,
       subject: subject || 'Khoa học Xã hội',
       level: level || 'Đại học',
       difficulty: level || 'Đại học',
@@ -724,6 +662,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
       shuffleAnswers: Boolean(shuffleAnswers),
       retryWrongAnswers: Boolean(retryWrongAnswers),
       totalQuestions: questions.length,
+      statusBadge: `${questions.length} câu`,
       createdAt: initialExam?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       createdAtText: 'Vừa xong',
@@ -732,27 +671,39 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
     };
 
     try {
+      isSavingRef.current = true;
       setIsSaving(true);
       if (onSaveExam) {
         await onSaveExam(savedExam);
-      }
-      if (onBack) {
+        setIsDirty(false);
+      } else if (onBack) {
         onBack();
       }
     } catch (err) {
-      alert('Lỗi lưu bài kiểm tra: ' + err.message);
+      alert('Lỗi lưu bài kiểm tra: ' + (err.message || 'Không thể lưu dữ liệu'));
     } finally {
+      isSavingRef.current = false;
       setIsSaving(false);
     }
   };
 
-  // Nút quay lại: Quay lại ngay lập tức và KHÔNG lưu thay đổi
-  const handleBackWithoutSave = () => {
+  const performExitWithoutSave = () => {
+    setShowUnsavedExitModal(false);
     if (onBack) {
       onBack();
     } else {
       navigate(-1);
     }
+  };
+
+  // Nút quay lại: Cảnh báo nếu có thay đổi chưa lưu, thoát ngay nếu chưa sửa gì
+  const handleBackWithoutSave = () => {
+    if (isSaving) return;
+    if (isDirty) {
+      setShowUnsavedExitModal(true);
+      return;
+    }
+    performExitWithoutSave();
   };
 
   return (
@@ -765,24 +716,45 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
             type="button"
             onClick={handleBackWithoutSave}
             className="w-8 h-8 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 bg-white flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors shadow-2xs shrink-0 cursor-pointer"
-            title="Quay lại (Không lưu thay đổi)"
+            title="Quay lại"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
 
-          {/* Ô nhập tiêu đề "Bài Quiz không có tiêu đề" */}
+          {/* Ô nhập tiêu đề bài kiểm tra */}
           <div className="relative min-w-0">
             <input 
               type="text"
               value={examTitle}
-              onChange={(e) => setExamTitle(e.target.value)}
-              placeholder="Bài kiểm tra không có tiêu đề"
+              onChange={(e) => {
+                setExamTitle(e.target.value);
+                setIsDirty(true);
+              }}
+              onFocus={(e) => {
+                if (e.target.value.trim() === DEFAULT_UNTITLED_EXAM) {
+                  e.target.select();
+                  selectAllOnMouseUpRef.current = true;
+                }
+              }}
+              onMouseUp={(e) => {
+                if (selectAllOnMouseUpRef.current) {
+                  e.preventDefault();
+                  selectAllOnMouseUpRef.current = false;
+                }
+              }}
+              onBlur={() => {
+                selectAllOnMouseUpRef.current = false;
+                if (!examTitle.trim()) {
+                  setExamTitle(DEFAULT_UNTITLED_EXAM);
+                }
+              }}
+              placeholder={DEFAULT_UNTITLED_EXAM}
               className="px-2.5 sm:px-3.5 py-1.5 bg-white border border-slate-200 hover:border-slate-300 focus:border-[#d82a7a] rounded-lg text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition-colors w-32 xs:w-48 sm:w-80 shadow-2xs truncate"
             />
           </div>
         </div>
 
-        {/* Nút Cài đặt & Nút Xuất bản màu hồng cánh sen */}
+        {/* Nút Cài đặt & Nút Lưu màu hồng cánh sen */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button 
             onClick={() => setShowSettingsModal(true)}
@@ -805,7 +777,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
             ) : (
               <>
                 <FileText className="w-3.5 h-3.5" />
-                <span>{initialExam ? "Lưu" : "Xuất bản"}</span>
+                <span>Lưu</span>
               </>
             )}
           </button>
@@ -1035,7 +1007,10 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                         Sửa
                       </button>
                       <button 
-                        onClick={() => setQuestions(questions.filter((_, i) => i !== idx))}
+                        onClick={() => {
+                          setQuestions(questions.filter((_, i) => i !== idx));
+                          setIsDirty(true);
+                        }}
                         className="text-slate-400 hover:text-rose-600 p-1.5 transition-colors cursor-pointer"
                         title="Xóa câu này"
                       >
@@ -1376,7 +1351,10 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                 <input 
                   type="text"
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    setIsDirty(true);
+                  }}
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#d82a7a]"
                 />
               </div>
@@ -1386,7 +1364,10 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                 <input 
                   type="text"
                   value={level}
-                  onChange={(e) => setLevel(e.target.value)}
+                  onChange={(e) => {
+                    setLevel(e.target.value);
+                    setIsDirty(true);
+                  }}
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#d82a7a]"
                 />
               </div>
@@ -1398,7 +1379,10 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                   min="1"
                   max="180"
                   value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
+                  onChange={(e) => {
+                    setDuration(e.target.value);
+                    setIsDirty(true);
+                  }}
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#d82a7a]"
                 />
               </div>
@@ -1422,7 +1406,10 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                   </div>
                   <button
                     type="button"
-                    onClick={() => setShuffleQuestions(prev => !prev)}
+                    onClick={() => {
+                      setShuffleQuestions(prev => !prev);
+                      setIsDirty(true);
+                    }}
                     className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors shrink-0 ${
                       shuffleQuestions ? 'bg-[#d82a7a]' : 'bg-slate-200'
                     }`}
@@ -1448,7 +1435,10 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                   </div>
                   <button
                     type="button"
-                    onClick={() => setShuffleAnswers(prev => !prev)}
+                    onClick={() => {
+                      setShuffleAnswers(prev => !prev);
+                      setIsDirty(true);
+                    }}
                     className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors shrink-0 ${
                       shuffleAnswers ? 'bg-[#d82a7a]' : 'bg-slate-200'
                     }`}
@@ -1474,7 +1464,10 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                   </div>
                   <button
                     type="button"
-                    onClick={() => setRetryWrongAnswers(prev => !prev)}
+                    onClick={() => {
+                      setRetryWrongAnswers(prev => !prev);
+                      setIsDirty(true);
+                    }}
                     className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors shrink-0 ${
                       retryWrongAnswers ? 'bg-[#d82a7a]' : 'bg-slate-200'
                     }`}
@@ -1509,7 +1502,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
           </div>
           <div className="flex-1">
             <p className="font-bold text-slate-900 text-xs">{reorderToast.message}</p>
-            <p className="text-[11px] text-slate-500 mt-0.5">Thứ tự các câu hỏi đã được lưu tự động.</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Nhấn nút Lưu để cập nhật thứ tự mới.</p>
           </div>
           <button 
             onClick={() => setReorderToast(null)} 
@@ -1517,6 +1510,44 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
           >
             <X className="w-3.5 h-3.5" />
           </button>
+        </div>
+      )}
+
+      {/* MODAL XÁC NHẬN THOÁT KHI CÓ THAY ĐỔI CHƯA LƯU */}
+      {showUnsavedExitModal && (
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in-95 space-y-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Thoát mà không lưu?
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Bạn có thay đổi chưa được lưu. Nếu thoát ngay bây giờ, các câu hỏi và chỉnh sửa vừa thực hiện sẽ bị hủy bỏ.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowUnsavedExitModal(false)}
+                className="px-4 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-colors cursor-pointer"
+              >
+                Ở lại tiếp tục
+              </button>
+              <button
+                type="button"
+                onClick={performExitWithoutSave}
+                className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors shadow-2xs cursor-pointer"
+              >
+                Thoát không lưu
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

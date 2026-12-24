@@ -243,6 +243,7 @@ function ExamEditRoute({ onUpdateExam }) {
       onSaveExam={async (updated) => {
         setExamData(updated);
         if (onUpdateExam) await onUpdateExam(updated);
+        navigate(`/manage/exam/${examId}`);
       }}
     />
   );
@@ -257,7 +258,7 @@ function ExamCreateRoute({ onAddExam }) {
       onBack={() => navigate('/manage')}
       onSaveExam={async (newExam) => {
         if (onAddExam) await onAddExam(newExam);
-        navigate('/manage');
+        navigate(`/manage/exam/${newExam.id}`);
       }}
     />
   );
@@ -399,15 +400,17 @@ export default function App() {
   };
 
   const handleAddExam = async (newExam) => {
+    const totalQ = Array.isArray(newExam.questions) ? newExam.questions.length : (newExam.totalQuestions || 0);
     const examWithTime = {
       ...newExam,
+      totalQuestions: totalQ,
+      statusBadge: `${totalQ} câu`,
       createdAt: newExam.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       createdAtText: 'Vừa xong'
     };
-    setExams(prev => [examWithTime, ...prev.filter(e => e.id !== newExam.id)]);
     // Đồng bộ đề thi mới (hoặc bản sao chép) vào CSDL Neon Cloud
-    await createExamApi({
+    const res = await createExamApi({
       id: newExam.id,
       title: newExam.title,
       description: newExam.description || newExam.className || '',
@@ -419,6 +422,11 @@ export default function App() {
       retryWrongAnswers: newExam.retryWrongAnswers ?? false,
       questions: newExam.questions || []
     });
+    if (res && res.success === false) {
+      throw new Error(res.message || res.error || 'Không thể lưu bài kiểm tra lên máy chủ');
+    }
+    setExams(prev => [examWithTime, ...prev.filter(e => e.id !== newExam.id)]);
+    return examWithTime;
   };
 
   const handleUpdateExam = async (updatedExam) => {

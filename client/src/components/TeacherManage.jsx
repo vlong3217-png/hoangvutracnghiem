@@ -116,6 +116,7 @@ export default function TeacherManage({ exams, onAddExam, onDeleteExam, onPlayEx
         onSaveExam={async (newExam) => {
           await onAddExam(newExam);
           setShowCreateModal(false);
+          navigate(`/manage/exam/${newExam.id}`);
         }}
       />
     );
