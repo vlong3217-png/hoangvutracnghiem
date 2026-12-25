@@ -268,6 +268,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const [sentenceSlots, setSentenceSlots] = useState({});
   const [availableDropItems, setAvailableDropItems] = useState([]);
   const [selectedDropItem, setSelectedDropItem] = useState(null);
+  const dragDropMeasureRef = useRef(null);
+  const [dragDropSlotWidth, setDragDropSlotWidth] = useState(null);
 
   // STATE & REFS HIỆU ỨNG TỰ ĐỘNG DI CHUYỂN THẺ SAI VỀ VỊ TRÍ ĐÚNG (FLIP ANIMATION CHO CATEGORIZE & DRAG_DROP)
   const [autoCorrectionState, setAutoCorrectionState] = useState(null);
@@ -522,6 +524,35 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       return { id: uniqueId, text: String(text) };
     });
   };
+
+  // Đo chiều rộng thực tế của thẻ từ khóa dài nhất trong câu Ghép nối (drag_drop)
+  // để đồng bộ tất cả các ô kéo thả bằng nhau, gọn gàng và có ngưỡng tối đa tự xuống dòng
+  useLayoutEffect(() => {
+    if (currentQ?.type !== 'drag_drop') {
+      setDragDropSlotWidth(null);
+      return;
+    }
+
+    const updateMeasuredSlotWidth = () => {
+      const container = dragDropMeasureRef.current;
+      if (!container) return;
+      const nodes = container.querySelectorAll('[data-dd-measure-item]');
+      let maxW = 0;
+      nodes.forEach(node => {
+        const w = Math.ceil(node.getBoundingClientRect().width);
+        if (w > maxW) maxW = w;
+      });
+      const clamped = maxW > 0 ? Math.min(480, Math.max(148, maxW + 6)) : 180;
+      setDragDropSlotWidth(prev => (prev === clamped ? prev : clamped));
+    };
+
+    updateMeasuredSlotWidth();
+    if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(updateMeasuredSlotWidth).catch(() => {});
+    }
+    window.addEventListener('resize', updateMeasuredSlotWidth);
+    return () => window.removeEventListener('resize', updateMeasuredSlotWidth);
+  }, [currentQ?.id, currentQ?.type, currentIdx]);
 
   useEffect(() => {
     if (partTransitionTimerRef.current) {
@@ -2408,8 +2439,43 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         {/* ============================================================== */}
         {/* TRƯỜNG HỢP C: DẠNG KÉO THẢ KHỚP CÂU (Drag & Drop Blank - TỐI ƯU TOÀN DIỆN CHO DI ĐỘNG & MÁY TÍNH) */}
         {/* ============================================================== */}
-        {currentQ.type === 'drag_drop' && (
+        {currentQ.type === 'drag_drop' && (() => {
+          const normalizedPoolForMeasure = getNormalizedDragDropPool(currentQ);
+          const candidateTextsForMeasure = Array.from(
+            new Set(
+              [
+                ...normalizedPoolForMeasure.map(d => d.text),
+                ...(currentQ.sentences || []).map(s => s.correctWord || s.correctItemId || s.correctAnswer)
+              ]
+                .map(t => String(t || '').trim())
+                .filter(Boolean)
+            )
+          );
+
+          return (
           <div className="w-full max-w-full px-2 sm:px-4 md:px-6 flex flex-col gap-4 sm:gap-5">
+            {/* Hộp đo ẩn để xác định chính xác chiều rộng của thẻ từ khóa dài nhất (kể cả chữ đậm / công thức KaTeX) */}
+            <div
+              ref={dragDropMeasureRef}
+              aria-hidden="true"
+              className="fixed -left-[9999px] top-0 pointer-events-none invisible flex flex-col items-start"
+            >
+              {candidateTextsForMeasure.map((txt, mIdx) => (
+                <div
+                  key={mIdx}
+                  data-dd-measure-item="true"
+                  className="inline-flex items-center justify-between gap-2.5 py-2 sm:py-2.5 px-3.5 sm:px-4 border-2 font-bold text-xs sm:text-sm max-w-[480px]"
+                >
+                  <RichTextContent
+                    text={txt}
+                    variant="light"
+                    className="font-bold text-xs sm:text-sm leading-relaxed break-words whitespace-pre-wrap text-center"
+                  />
+                  <span className="w-4 h-4 shrink-0" />
+                </div>
+              ))}
+            </div>
+
             <div className="w-full bg-[#240520] border-2 border-white/15 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-2xl space-y-5">
               <div className="text-center">
                 <span className="text-xs text-slate-400 block font-mono mb-1.5">
@@ -2427,117 +2493,121 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 )}
               </div>
 
-              <div className="space-y-4 pt-2">
-                {(currentQ.sentences || []).map((sent) => {
-                  const droppedItemId = sentenceSlots[sent.id];
-                  const normalizedPool = getNormalizedDragDropPool(currentQ);
-                  // Lấy thông tin từ khóa đã điền
-                  const droppedItemObj = droppedItemId ? (
-                    normalizedPool.find(d => (d.id || d.text) === droppedItemId) || { id: droppedItemId, text: droppedItemId }
-                  ) : null;
+              <div className="pt-2 flex justify-center w-full">
+                <div className="inline-flex flex-col items-stretch gap-3.5 max-w-full">
+                  {(currentQ.sentences || []).map((sent) => {
+                    const droppedItemId = sentenceSlots[sent.id];
+                    const normalizedPool = normalizedPoolForMeasure;
+                    // Lấy thông tin từ khóa đã điền
+                    const droppedItemObj = droppedItemId ? (
+                      normalizedPool.find(d => (d.id || d.text) === droppedItemId) || { id: droppedItemId, text: droppedItemId }
+                    ) : null;
 
-                  const userWord = droppedItemObj?.text || droppedItemId || '';
-                  const correctWord = sent.correctWord || sent.correctItemId || sent.correctAnswer || '';
-                  const isSlotCorrect = Boolean(
-                    userWord && normalizeComparableText(userWord) === normalizeComparableText(correctWord)
-                  );
-                  const isAutoMovedSlot = Boolean(
-                    autoCorrectionState?.type === 'drag_drop' &&
-                    autoCorrectionState.autoMovedSlotIds?.includes(sent.id)
-                  );
+                    const userWord = droppedItemObj?.text || droppedItemId || '';
+                    const correctWord = sent.correctWord || sent.correctItemId || sent.correctAnswer || '';
+                    const isSlotCorrect = Boolean(
+                      userWord && normalizeComparableText(userWord) === normalizeComparableText(correctWord)
+                    );
+                    const isAutoMovedSlot = Boolean(
+                      autoCorrectionState?.type === 'drag_drop' &&
+                      autoCorrectionState.autoMovedSlotIds?.includes(sent.id)
+                    );
 
-                  const hasSuffix = Boolean(sent.suffix && stripRichText(sent.suffix).trim().length > 0);
+                    const hasPreface = Boolean(sent.prefix && stripRichText(sent.prefix).trim().length > 0);
+                    const hasSuffix = Boolean(sent.suffix && stripRichText(sent.suffix).trim().length > 0);
 
-                  return (
-                    <div
-                      key={sent.id}
-                      className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-black/30 border border-white/10 flex flex-col sm:flex-row ${hasSuffix ? 'sm:flex-wrap justify-center' : 'justify-between'
-                        } items-center gap-2.5 sm:gap-3.5 text-xs sm:text-base font-semibold text-slate-200 leading-relaxed text-center`}
-                    >
-                      {sent.prefix && (
-                        <RichTextContent
-                          text={sent.prefix}
-                          variant="dark"
-                          className={!hasSuffix ? 'w-full sm:w-[30%] sm:shrink-0 break-words' : 'break-words'}
-                        />
-                      )}
+                    return (
                       <div
-                        data-flip-id={droppedItemObj ? `dd-item-${droppedItemObj.id}` : undefined}
-                        onDragOver={(e) => !answeredState && e.preventDefault()}
-                        onDrop={(e) => {
-                          if (answeredState) return;
-                          e.preventDefault();
-                          const draggedId = e.dataTransfer.getData('text/plain');
-                          const dropItem = draggedItem
-                            || (draggedId ? normalizedPool.find(d => d.id === draggedId || d.text === draggedId) : null);
-                          if (dropItem) {
-                            handleDropIntoSlot(sent.id, typeof dropItem === 'string' ? { id: dropItem, text: dropItem } : dropItem);
-                          }
-                        }}
-                        onClick={() => {
-                          if (answeredState) return;
-                          if (droppedItemId) {
-                            handleRemoveFromSlot(sent.id);
-                          } else if (selectedDropItem) {
-                            handleDropIntoSlot(sent.id, selectedDropItem);
-                          }
-                        }}
-                        title={
-                          answeredState && droppedItemObj
-                            ? (isAutoMovedSlot ? 'Đã tự động di chuyển về ô đúng' : (isSlotCorrect ? 'Đáp án đúng' : 'Đáp án sai'))
-                            : undefined
-                        }
-                        className={`${!hasSuffix
-                          ? 'w-full sm:flex-1 min-w-[180px]'
-                          : 'w-auto min-w-[150px] sm:min-w-[200px] max-w-full'
-                          } min-h-[44px] sm:min-h-[48px] h-auto py-2.5 sm:py-3 px-3.5 sm:px-4 rounded-xl border-2 flex items-center justify-center transition-all ${answeredState
-                            ? droppedItemObj
-                              ? isAutoMovedSlot
-                                ? 'bg-[#f59e0b] text-white border-amber-200 font-bold shadow-xl shadow-amber-950/40 ring-2 ring-amber-300/80'
-                                : isSlotCorrect
-                                  ? 'bg-[#1cb059] text-white border-emerald-400 font-bold shadow-xl shadow-emerald-900/40 ring-1 ring-emerald-300'
-                                  : 'bg-[#e53e3e] text-white border-rose-400 font-bold shadow-xl shadow-rose-900/40 ring-1 ring-rose-300'
-                              : 'bg-rose-950/40 text-rose-300 border-dashed border-rose-500 font-mono text-xs'
-                            : droppedItemObj
-                              ? 'bg-white text-slate-900 border-white font-bold shadow-xl cursor-pointer'
-                              : selectedDropItem
-                                ? 'bg-[#d82a7a]/20 border-dashed border-[#d82a7a] text-pink-200 ring-2 ring-[#d82a7a]/40 animate-pulse cursor-pointer'
-                                : 'bg-black/40 border-dashed border-white/40 text-white/40 hover:border-white/70 cursor-pointer'
-                          }`}
+                        key={sent.id}
+                        className="px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-black/30 border border-white/10 flex flex-row flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 text-xs sm:text-base font-semibold text-slate-200 leading-relaxed text-center max-w-full"
                       >
-                        {droppedItemObj ? (
-                          <div className="flex items-center justify-between gap-2.5 w-full">
-                            <RichTextContent
-                              text={droppedItemObj.text}
-                              variant={answeredState ? 'dark' : 'light'}
-                              className="font-bold text-xs sm:text-sm leading-relaxed break-words whitespace-pre-wrap flex-1 text-center"
-                            />
-                            {answeredState ? (
-                              isAutoMovedSlot ? (
-                                <RotateCcw className="w-4 h-4 text-white stroke-[2.75] shrink-0" />
-                              ) : isSlotCorrect ? (
-                                <Check className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
-                              ) : (
-                                <X className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
-                              )
-                            ) : (
-                              <X className="w-3.5 h-3.5 text-slate-400 hover:text-rose-600 shrink-0" />
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-[11px] sm:text-xs font-mono text-white/50">
-                            {answeredState
-                              ? '(Chưa điền)'
-                              : selectedDropItem
-                                ? '+ Chạm để đặt vào đây'
-                                : '...................'}
-                          </span>
+                        {hasPreface && (
+                          <RichTextContent
+                            text={sent.prefix}
+                            variant="dark"
+                            className="break-words max-w-full"
+                          />
                         )}
+                        <div
+                          data-flip-id={droppedItemObj ? `dd-item-${droppedItemObj.id}` : undefined}
+                          style={
+                            dragDropSlotWidth
+                              ? { width: `${dragDropSlotWidth}px`, maxWidth: '100%' }
+                              : { minWidth: '160px', maxWidth: '480px' }
+                          }
+                          onDragOver={(e) => !answeredState && e.preventDefault()}
+                          onDrop={(e) => {
+                            if (answeredState) return;
+                            e.preventDefault();
+                            const draggedId = e.dataTransfer.getData('text/plain');
+                            const dropItem = draggedItem
+                              || (draggedId ? normalizedPool.find(d => d.id === draggedId || d.text === draggedId) : null);
+                            if (dropItem) {
+                              handleDropIntoSlot(sent.id, typeof dropItem === 'string' ? { id: dropItem, text: dropItem } : dropItem);
+                            }
+                          }}
+                          onClick={() => {
+                            if (answeredState) return;
+                            if (droppedItemId) {
+                              handleRemoveFromSlot(sent.id);
+                            } else if (selectedDropItem) {
+                              handleDropIntoSlot(sent.id, selectedDropItem);
+                            }
+                          }}
+                          title={
+                            answeredState && droppedItemObj
+                              ? (isAutoMovedSlot ? 'Đã tự động di chuyển về ô đúng' : (isSlotCorrect ? 'Đáp án đúng' : 'Đáp án sai'))
+                              : undefined
+                          }
+                          className={`shrink-0 min-h-[42px] sm:min-h-[46px] h-auto py-2 sm:py-2.5 px-3.5 sm:px-4 rounded-xl border-2 flex items-center justify-center transition-all ${answeredState
+                              ? droppedItemObj
+                                ? isAutoMovedSlot
+                                  ? 'bg-[#f59e0b] text-white border-amber-200 font-bold shadow-xl shadow-amber-950/40 ring-2 ring-amber-300/80'
+                                  : isSlotCorrect
+                                    ? 'bg-[#1cb059] text-white border-emerald-400 font-bold shadow-xl shadow-emerald-900/40 ring-1 ring-emerald-300'
+                                    : 'bg-[#e53e3e] text-white border-rose-400 font-bold shadow-xl shadow-rose-900/40 ring-1 ring-rose-300'
+                                : 'bg-rose-950/40 text-rose-300 border-dashed border-rose-500 font-mono text-xs'
+                              : droppedItemObj
+                                ? 'bg-white text-slate-900 border-white font-bold shadow-xl cursor-pointer'
+                                : selectedDropItem
+                                  ? 'bg-[#d82a7a]/20 border-dashed border-[#d82a7a] text-pink-200 ring-2 ring-[#d82a7a]/40 animate-pulse cursor-pointer'
+                                  : 'bg-black/40 border-dashed border-white/40 text-white/40 hover:border-white/70 cursor-pointer'
+                            }`}
+                        >
+                          {droppedItemObj ? (
+                            <div className="flex items-center justify-between gap-2.5 w-full">
+                              <RichTextContent
+                                text={droppedItemObj.text}
+                                variant={answeredState ? 'dark' : 'light'}
+                                className="font-bold text-xs sm:text-sm leading-relaxed break-words whitespace-pre-wrap flex-1 text-center"
+                              />
+                              {answeredState ? (
+                                isAutoMovedSlot ? (
+                                  <RotateCcw className="w-4 h-4 text-white stroke-[2.75] shrink-0" />
+                                ) : isSlotCorrect ? (
+                                  <Check className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
+                                ) : (
+                                  <X className="w-4 h-4 text-white stroke-[3.5] shrink-0" />
+                                )
+                              ) : (
+                                <X className="w-3.5 h-3.5 text-slate-400 hover:text-rose-600 shrink-0" />
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-[11px] sm:text-xs font-mono text-white/50 truncate">
+                              {answeredState
+                                ? '(Chưa điền)'
+                                : selectedDropItem
+                                  ? '+ Chạm đặt vào'
+                                  : '...........'}
+                            </span>
+                          )}
+                        </div>
+                        {hasSuffix && <RichTextContent text={sent.suffix} variant="dark" className="break-words max-w-full" />}
                       </div>
-                      {hasSuffix && <RichTextContent text={sent.suffix} variant="dark" className="break-words" />}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -2605,7 +2675,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* ============================================================== */}
         {/* TRƯỜNG HỢP D: DẠNG TRẮC NGHIỆM 4 ĐÁP ÁN (RỘNG RÃI TOÀN MÀN HÌNH) */}
