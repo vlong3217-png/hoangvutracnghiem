@@ -35,13 +35,15 @@ import {
 } from 'lucide-react';
 import { parseQuestionsWithGemini } from '../services/geminiService';
 import { shouldUseVerticalLayout } from '../utils/questionLayout';
+import { stripRichText } from '../utils/richText';
+import RichTextContent from './RichTextContent';
 
 import QuestionEditor from './QuestionEditor';
 
 // Hàm chuẩn hóa nội dung câu hỏi để phát hiện trùng lặp chính xác
 function normalizeQuestionText(str) {
   if (!str) return '';
-  return str
+  return stripRichText(str)
     .toString()
     .normalize('NFC')
     .toLowerCase()
@@ -224,7 +226,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                 }`}>
                   {isCorrect ? '✓' : String.fromCharCode(65 + oIdx)}
                 </span>
-                <span className="break-words flex-1 leading-relaxed">{opt.text}</span>
+                <RichTextContent text={opt.text} variant="light" className="break-words flex-1 leading-relaxed" />
               </div>
             );
           })}
@@ -244,7 +246,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                   <span className="font-bold text-slate-500 w-5 h-5 rounded-md bg-slate-100 flex items-center justify-center text-[11px]">
                     {part.id || String.fromCharCode(97 + pIdx)}
                   </span>
-                  <span className="text-slate-800">{part.text}</span>
+                  <RichTextContent text={part.text} variant="light" className="text-slate-800" />
                 </div>
                 {isFill ? (
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
@@ -274,13 +276,13 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                 <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">
                   {cIdx + 1}
                 </span>
-                <span>{cat.name}</span>
+                <RichTextContent text={cat.name} variant="light" />
               </div>
               <div className="space-y-1 text-slate-600">
                 {q.items.filter(it => it.categoryId === cat.id).map((it, iIdx) => (
                   <div key={iIdx} className="px-2 py-1 bg-slate-50 rounded-lg border border-slate-100 text-[11px] flex items-center gap-1.5">
                     <span className="text-slate-400">•</span>
-                    <span>{it.text}</span>
+                    <RichTextContent text={it.text} variant="light" />
                   </div>
                 ))}
               </div>
@@ -295,12 +297,12 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
       return (
         <div className="mt-3 space-y-2 pl-0 sm:pl-9">
           {q.sentences.map((s, sIdx) => (
-            <div key={sIdx} className="p-2.5 bg-white border border-slate-200 rounded-xl text-xs flex items-center gap-2 text-slate-700 shadow-2xs">
-              <span>{s.prefix}</span>
+            <div key={sIdx} className="p-2.5 bg-white border border-slate-200 rounded-xl text-xs flex flex-wrap items-center gap-2 text-slate-700 shadow-2xs">
+              <RichTextContent text={s.prefix} variant="light" />
               <span className="px-2.5 py-0.5 bg-pink-50 text-[#d82a7a] font-bold rounded-lg border border-pink-200">
-                {s.correctWord}
+                <RichTextContent text={s.correctWord} variant="light" />
               </span>
-              <span>{s.suffix}</span>
+              <RichTextContent text={s.suffix} variant="light" />
             </div>
           ))}
         </div>
@@ -983,9 +985,11 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                       )}
                       <div className="flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-slate-900 group-hover:text-[#d82a7a] text-xs sm:text-sm leading-snug transition-colors">
-                            {q.question}
-                          </span>
+                          <RichTextContent
+                            text={q.question}
+                            variant="light"
+                            className="font-bold text-slate-900 group-hover:text-[#d82a7a] text-xs sm:text-sm leading-snug transition-colors"
+                          />
                           {q.video && (
                             <span className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
                               ▶ Video
@@ -1263,9 +1267,12 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                                   </div>
 
                                   {/* Tiêu đề / Nội dung câu hỏi */}
-                                  <p className="font-bold text-xs sm:text-sm text-slate-800 leading-snug">
-                                    {q.question}
-                                  </p>
+                                  <RichTextContent
+                                    as="p"
+                                    text={q.question}
+                                    variant="light"
+                                    className="font-bold text-xs sm:text-sm text-slate-800 leading-snug"
+                                  />
 
                                   {/* Đối chiếu câu trùng */}
                                   {q.isDuplicate && q.matchedQuestionText && (
@@ -1273,7 +1280,7 @@ export default function CreateResourceModal({ onBack, onSaveExam, initialExam })
                                       <span className="font-semibold shrink-0">
                                         {q.dupType === 'exam' ? `Câu ${q.matchedIndex} trong bài kiểm tra:` : `Câu ${q.matchedIndex} trong file:`}
                                       </span>
-                                      <span className="italic line-clamp-2">"{q.matchedQuestionText}"</span>
+                                      <span className="italic line-clamp-2">"{stripRichText(q.matchedQuestionText)}"</span>
                                     </div>
                                   )}
 

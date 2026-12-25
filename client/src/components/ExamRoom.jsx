@@ -27,6 +27,8 @@ import { getExamProgress, saveExamProgress, clearExamProgress } from '../service
 import { evaluateUserAnswers } from '../services/examEvaluation';
 import { resolveQuestionVerticalLayout } from '../utils/questionLayout';
 import { normalizeSentences } from '../utils/dragDrop';
+import { stripRichText, normalizeComparableText } from '../utils/richText';
+import RichTextContent from './RichTextContent';
 
 // Màu sắc các cột phân loại (đồng bộ hoàn toàn giữa giao diện admin và bài làm sinh viên)
 const CATEGORY_STYLES = [
@@ -805,21 +807,21 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
   const evaluateCategorize = (assignments) => {
     const cats = currentQ.categories || [];
     const allItems = currentQ.items || [];
-    const distractorTexts = (currentQ.distractors || []).map(d => typeof d === 'string' ? d.trim().toLowerCase() : (d.text || '').trim().toLowerCase());
+    const distractorTexts = (currentQ.distractors || []).map(d => normalizeComparableText(typeof d === 'string' ? d : (d.text || '')));
 
     // 1. Kiểm tra tất cả mục hợp lệ (không phải gây nhiễu): Phải nằm đúng cột của nó
     const validItems = allItems.filter(it => !it.isDistractor && it.categoryId && it.categoryId !== 'distractor');
     const allValidMatch = validItems.every(it => {
       const targetColId = it.categoryId || it.targetCategory;
       const targetCol = assignments[targetColId] || [];
-      return targetCol.some(cItem => cItem.id === it.id || cItem.text?.trim().toLowerCase() === it.text?.trim().toLowerCase());
+      return targetCol.some(cItem => cItem.id === it.id || normalizeComparableText(cItem.text) === normalizeComparableText(it.text));
     });
 
     // 2. Kiểm tra xem có mục gây nhiễu nào bị xếp vào BẤT KỲ cột nào không
     let hasDistractorInColumn = false;
     Object.values(assignments).forEach(colItems => {
       (colItems || []).forEach(cItem => {
-        if (cItem.isDistractor || !cItem.categoryId || cItem.categoryId === 'distractor' || distractorTexts.includes(cItem.text?.trim().toLowerCase())) {
+        if (cItem.isDistractor || !cItem.categoryId || cItem.categoryId === 'distractor' || distractorTexts.includes(normalizeComparableText(cItem.text))) {
           hasDistractorInColumn = true;
         }
       });
@@ -830,7 +832,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     cats.forEach(cat => {
       const colItems = assignments[cat.id] || [];
       colItems.forEach(cItem => {
-        const orig = allItems.find(it => it.id === cItem.id || it.text?.trim().toLowerCase() === cItem.text?.trim().toLowerCase());
+        const orig = allItems.find(it => it.id === cItem.id || normalizeComparableText(it.text) === normalizeComparableText(cItem.text));
         if (orig && orig.categoryId && orig.categoryId !== cat.id) {
           hasWrongPlacement = true;
         }
@@ -897,7 +899,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       const cats = currentQ.categories || [];
       const validCatIds = new Set(cats.map(c => c.id));
       const distractorTexts = (currentQ.distractors || [])
-        .map(d => (typeof d === 'string' ? d : (d?.text || '')).trim().toLowerCase())
+        .map(d => normalizeComparableText(typeof d === 'string' ? d : (d?.text || '')))
         .filter(Boolean);
 
       const userPlacedCatByItemId = {};
@@ -933,9 +935,9 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       cats.forEach(c => { pendingAutoMoveByCat[c.id] = []; });
 
       allActiveItems.forEach(item => {
-        const itemNormText = String(item.text || '').trim().toLowerCase();
+        const itemNormText = normalizeComparableText(item.text);
         const orig = (currentQ.items || []).find(
-          it => it.id === item.id || String(it.text || '').trim().toLowerCase() === itemNormText
+          it => it.id === item.id || normalizeComparableText(it.text) === itemNormText
         );
         const rawCatId = orig ? (orig.categoryId || orig.targetCategory) : (item.categoryId || item.targetCategory);
         const isDist = Boolean(
@@ -1049,8 +1051,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     const isAllCorrect = sentences.length > 0 && sentences.every(s => {
       const slotVal = sentenceSlots[s.id];
       const itemObj = pool.find(p => p.id === slotVal) || (slotVal ? { text: slotVal } : null);
-      const userChoice = String(itemObj?.text || '').trim().toLowerCase();
-      const correctChoice = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim().toLowerCase();
+      const userChoice = normalizeComparableText(itemObj?.text || '');
+      const correctChoice = normalizeComparableText(s.correctWord || s.correctItemId || s.correctAnswer || '');
       return userChoice.length > 0 && userChoice === correctChoice;
     });
 
@@ -1108,8 +1110,8 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
         const slotVal = snapshotSlots[s.id];
         if (!slotVal) return;
         const itemObj = currentPool.find(p => p.id === slotVal);
-        const userText = String(itemObj?.text || slotVal).trim().toLowerCase();
-        const expectedText = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim().toLowerCase();
+        const userText = normalizeComparableText(itemObj?.text || slotVal);
+        const expectedText = normalizeComparableText(s.correctWord || s.correctItemId || s.correctAnswer || '');
         if (userText && userText === expectedText) {
           const chosenId = itemObj ? itemObj.id : slotVal;
           correctedSlots[s.id] = chosenId;
@@ -1122,10 +1124,10 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
       sentences.forEach(s => {
         if (userCorrectSlotIds.includes(s.id)) return;
         const expectedRaw = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim();
-        const expectedNorm = expectedRaw.toLowerCase();
+        const expectedNorm = normalizeComparableText(expectedRaw);
 
         let targetItem = currentPool.find(
-          p => !usedPoolIds.has(p.id) && (p.text.trim().toLowerCase() === expectedNorm || String(p.id).trim().toLowerCase() === expectedNorm)
+          p => !usedPoolIds.has(p.id) && (normalizeComparableText(p.text) === expectedNorm || normalizeComparableText(p.id) === expectedNorm)
         );
 
         if (!targetItem && expectedRaw) {
@@ -1690,7 +1692,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
     setIsGradingEssay(true);
     try {
       const result = await gradeEssayWithGemini({
-        question: currentQ.question,
+        question: stripRichText(currentQ.question),
         essayAnswer,
         rubric: currentQ.rubric || currentQ.criteria || '',
         sampleAnswer: currentQ.sampleAnswer || currentQ.correctAnswer || '',
@@ -1994,9 +1996,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                   </div>
                 )}
 
-                <h2 className="text-base sm:text-xl md:text-2xl font-normal text-white leading-relaxed whitespace-pre-wrap">
-                  {currentQ.question}
-                </h2>
+                <RichTextContent
+                  as="h2"
+                  text={currentQ.question}
+                  variant="dark"
+                  className="text-base sm:text-xl md:text-2xl font-normal text-white leading-relaxed whitespace-pre-wrap"
+                />
               </div>
 
               {/* Ô BÊN PHẢI: DANH SÁCH CÁC Ý HOẶC MÀN HÌNH CHI TIẾT CỦA Ý ĐƯỢC BẤM */}
@@ -2045,9 +2050,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                 }`}>
                                 {pIdx + 1}
                               </span>
-                              <span className="text-sm sm:text-base font-normal leading-snug line-clamp-2 break-words flex-1">
-                                {part.text}
-                              </span>
+                              <RichTextContent
+                                text={part.text}
+                                variant="dark"
+                                className="text-sm sm:text-base font-normal leading-snug line-clamp-2 break-words flex-1"
+                              />
                             </div>
 
                             {evalRes.answered ? (
@@ -2098,9 +2105,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
 
                         {/* Giữa: Nội dung đầy đủ của ý đang chọn */}
                         <div className="flex-1 flex items-center justify-center py-4 px-2 text-center overflow-y-auto">
-                          <p className="text-base sm:text-xl md:text-2xl font-normal text-white leading-relaxed whitespace-pre-wrap break-words">
-                            {activePartObj.text}
-                          </p>
+                          <RichTextContent
+                            as="div"
+                            text={activePartObj.text}
+                            variant="dark"
+                            className="text-base sm:text-xl md:text-2xl font-normal text-white leading-relaxed whitespace-pre-wrap break-words"
+                          />
                         </div>
 
                         {/* Dưới: Các nút Đúng/Sai hoặc Ô nhập điền vào chỗ trống */}
@@ -2223,14 +2233,17 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               </span>
               {renderQuestionWithMedia(
                 currentQ,
-                <h2 className="text-sm sm:text-lg md:text-xl font-bold text-white leading-relaxed">
-                  {currentQ.question}
-                </h2>,
+                <RichTextContent
+                  as="h2"
+                  text={currentQ.question}
+                  variant="dark"
+                  className="text-sm sm:text-lg md:text-xl font-bold text-white leading-relaxed"
+                />,
                 'max-h-40 sm:max-h-52'
               )}
               {selectedCategorizeItem && (
                 <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 bg-[#d82a7a]/20 border border-[#d82a7a] text-pink-200 text-xs font-bold rounded-full animate-pulse">
-                  <span>Đang chọn: <strong>"{selectedCategorizeItem.text}"</strong></span>
+                  <span>Đang chọn: <strong>"<RichTextContent text={selectedCategorizeItem.text} variant="dark" />"</strong></span>
                   <span>➔ Chạm vào 1 nhóm bên dưới để xếp vào</span>
                 </div>
               )}
@@ -2260,7 +2273,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                       }`}
                   >
                     <div className={`px-3 sm:px-5 py-2.5 sm:py-3 rounded-t-2xl sm:rounded-t-3xl text-xs sm:text-base font-black text-white shadow-md truncate flex items-center justify-between ${catStyle.header}`}>
-                      <span className="truncate">{catName}</span>
+                      <RichTextContent text={catName} variant="dark" className="truncate" />
                       <span className="text-[10px] sm:text-xs bg-black/30 px-1.5 py-0.5 rounded-full font-bold shrink-0 ml-1">
                         {assigned.length}
                       </span>
@@ -2274,13 +2287,13 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         </div>
                       ) : (
                         assigned.map(item => {
-                          const originalItem = (currentQ.items || []).find(it => it.id === item.id || it.text?.trim().toLowerCase() === item.text?.trim().toLowerCase());
-                          const distractorTexts = (currentQ.distractors || []).map(d => typeof d === 'string' ? d.trim().toLowerCase() : (d.text || '').trim().toLowerCase());
+                          const originalItem = (currentQ.items || []).find(it => it.id === item.id || normalizeComparableText(it.text) === normalizeComparableText(item.text));
+                          const distractorTexts = (currentQ.distractors || []).map(d => normalizeComparableText(typeof d === 'string' ? d : (d.text || '')));
                           const isItemCorrect = Boolean(
                             originalItem &&
                             !originalItem.isDistractor &&
                             (originalItem.categoryId || originalItem.targetCategory) === cat.id &&
-                            !distractorTexts.includes(item.text?.trim().toLowerCase())
+                            !distractorTexts.includes(normalizeComparableText(item.text))
                           );
                           const isAutoMoved = Boolean(
                             autoCorrectionState?.type === 'categorize' &&
@@ -2311,7 +2324,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                 : 'bg-white text-slate-900 border-slate-200 hover:bg-rose-50 cursor-pointer'
                                 }`}
                             >
-                              <span className="break-words whitespace-pre-wrap leading-snug pr-1.5 flex-1 text-left">{item.text}</span>
+                              <RichTextContent
+                                text={item.text}
+                                variant={answeredState ? 'dark' : 'light'}
+                                className="break-words whitespace-pre-wrap leading-snug pr-1.5 flex-1 text-left"
+                              />
                               {answeredState ? (
                                 isAutoMoved ? (
                                   <RotateCcw className="w-4 h-4 text-white stroke-[2.75] shrink-0" />
@@ -2373,7 +2390,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                             }`}
                         >
                           <GripVertical className="w-4 h-4 text-slate-400 shrink-0 group-hover:text-[#d82a7a]" />
-                          <span className="text-xs sm:text-sm font-bold flex-1 leading-snug break-words">{item.text}</span>
+                          <RichTextContent
+                            text={item.text}
+                            variant="light"
+                            className="text-xs sm:text-sm font-bold flex-1 leading-snug break-words"
+                          />
                         </div>
                       );
                     })}
@@ -2396,9 +2417,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 </span>
                 {renderQuestionWithMedia(
                   currentQ,
-                  <h2 className="text-sm sm:text-xl font-black text-slate-200">
-                    {currentQ.question}
-                  </h2>,
+                  <RichTextContent
+                    as="h2"
+                    text={currentQ.question}
+                    variant="dark"
+                    className="text-sm sm:text-xl font-black text-slate-200"
+                  />,
                   'max-h-40 sm:max-h-52'
                 )}
               </div>
@@ -2415,14 +2439,14 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                   const userWord = droppedItemObj?.text || droppedItemId || '';
                   const correctWord = sent.correctWord || sent.correctItemId || sent.correctAnswer || '';
                   const isSlotCorrect = Boolean(
-                    userWord && String(userWord).trim().toLowerCase() === String(correctWord).trim().toLowerCase()
+                    userWord && normalizeComparableText(userWord) === normalizeComparableText(correctWord)
                   );
                   const isAutoMovedSlot = Boolean(
                     autoCorrectionState?.type === 'drag_drop' &&
                     autoCorrectionState.autoMovedSlotIds?.includes(sent.id)
                   );
 
-                  const hasSuffix = Boolean(sent.suffix && String(sent.suffix).trim().length > 0);
+                  const hasSuffix = Boolean(sent.suffix && stripRichText(sent.suffix).trim().length > 0);
 
                   return (
                     <div
@@ -2431,9 +2455,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         } items-center gap-2.5 sm:gap-3.5 text-xs sm:text-base font-semibold text-slate-200 leading-relaxed text-center`}
                     >
                       {sent.prefix && (
-                        <span className={!hasSuffix ? 'w-full sm:w-[30%] sm:shrink-0 break-words' : 'break-words'}>
-                          {sent.prefix}
-                        </span>
+                        <RichTextContent
+                          text={sent.prefix}
+                          variant="dark"
+                          className={!hasSuffix ? 'w-full sm:w-[30%] sm:shrink-0 break-words' : 'break-words'}
+                        />
                       )}
                       <div
                         data-flip-id={droppedItemObj ? `dd-item-${droppedItemObj.id}` : undefined}
@@ -2481,9 +2507,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                       >
                         {droppedItemObj ? (
                           <div className="flex items-center justify-between gap-2.5 w-full">
-                            <span className="font-bold text-xs sm:text-sm leading-relaxed break-words whitespace-pre-wrap flex-1 text-center">
-                              {droppedItemObj.text}
-                            </span>
+                            <RichTextContent
+                              text={droppedItemObj.text}
+                              variant={answeredState ? 'dark' : 'light'}
+                              className="font-bold text-xs sm:text-sm leading-relaxed break-words whitespace-pre-wrap flex-1 text-center"
+                            />
                             {answeredState ? (
                               isAutoMovedSlot ? (
                                 <RotateCcw className="w-4 h-4 text-white stroke-[2.75] shrink-0" />
@@ -2506,7 +2534,7 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                           </span>
                         )}
                       </div>
-                      {hasSuffix && <span className="break-words">{sent.suffix}</span>}
+                      {hasSuffix && <RichTextContent text={sent.suffix} variant="dark" className="break-words" />}
                     </div>
                   );
                 })}
@@ -2565,7 +2593,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                           }`}
                       >
                         <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="leading-snug break-words whitespace-pre-wrap text-left">{item.text}</span>
+                        <RichTextContent
+                          text={item.text}
+                          variant={!answeredState && isSelected ? 'dark' : 'light'}
+                          className="leading-snug break-words whitespace-pre-wrap text-left"
+                        />
                       </div>
                     );
                   })
@@ -2587,9 +2619,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               </span>
               {renderQuestionWithMedia(
                 currentQ,
-                <h2 className="text-base sm:text-2xl md:text-3xl font-normal text-white leading-relaxed max-w-6xl mx-auto">
-                  {currentQ.question}
-                </h2>
+                <RichTextContent
+                  as="h2"
+                  text={currentQ.question}
+                  variant="dark"
+                  className="text-base sm:text-2xl md:text-3xl font-normal text-white leading-relaxed max-w-6xl mx-auto"
+                />
               )}
             </div>
 
@@ -2660,9 +2695,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                     className="max-h-16 sm:max-h-20 max-w-full rounded-lg object-contain border border-white/20 shadow-xs"
                                   />
                                 )}
-                                <span className="leading-relaxed break-words whitespace-pre-wrap max-w-full">
-                                  {opt.text}
-                                </span>
+                                <RichTextContent
+                                  text={opt.text}
+                                  variant="dark"
+                                  className="leading-relaxed break-words whitespace-pre-wrap max-w-full"
+                                />
                               </div>
                               {isMulti && (
                                 <div
@@ -2697,7 +2734,11 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                                   className="max-h-16 sm:max-h-24 max-w-full rounded-lg object-contain mb-1.5 border border-white/20 shadow-xs"
                                 />
                               )}
-                              <span className="leading-snug break-words whitespace-pre-wrap max-w-full">{opt.text}</span>
+                              <RichTextContent
+                                text={opt.text}
+                                variant="dark"
+                                className="leading-snug break-words whitespace-pre-wrap max-w-full"
+                              />
                             </>
                           )}
                         </button>
@@ -2760,9 +2801,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                 ) : (
                   /* Dạng gõ câu trả lời ngắn tự do */
                   <>
-                    <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white mb-4 sm:mb-6 max-w-6xl mx-auto leading-relaxed">
-                      {currentQ.question}
-                    </h2>
+                    <RichTextContent
+                      as="h2"
+                      text={currentQ.question}
+                      variant="dark"
+                      className="text-sm sm:text-xl md:text-2xl font-normal text-white mb-4 sm:mb-6 max-w-6xl mx-auto leading-relaxed"
+                    />
                     <form onSubmit={handleShortAnswerSubmit} className="w-full">
                       <input
                         type="text"
@@ -2794,9 +2838,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
               </span>
               {renderQuestionWithMedia(
                 currentQ,
-                <h2 className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed max-w-6xl mx-auto">
-                  {currentQ.question}
-                </h2>
+                <RichTextContent
+                  as="h2"
+                  text={currentQ.question}
+                  variant="dark"
+                  className="text-sm sm:text-xl md:text-2xl font-normal text-white leading-relaxed max-w-6xl mx-auto"
+                />
               )}
             </div>
 
@@ -3047,9 +3094,12 @@ export default function ExamRoom({ exam, onSubmitExam, onBack, currentUser }) {
                         <span className="w-8 h-8 rounded-xl bg-white/10 text-white font-bold text-xs flex items-center justify-center shrink-0 border border-white/15">
                           {targetIdx + 1}
                         </span>
-                        <p className="text-xs sm:text-sm text-slate-200 line-clamp-2 font-normal group-hover:text-white">
-                          {qObj.question}
-                        </p>
+                        <RichTextContent
+                          as="div"
+                          text={qObj.question}
+                          variant="dark"
+                          className="text-xs sm:text-sm text-slate-200 line-clamp-2 font-normal group-hover:text-white"
+                        />
                       </div>
 
                       <button className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold text-xs shrink-0 backdrop-blur-xs transition-all cursor-pointer">

@@ -1,3 +1,5 @@
+import { stripRichText } from './richText';
+
 /**
  * Kiểm tra xem danh sách đáp án có nên tự động chuyển sang bố cục dọc hay không
  * để tránh tràn chữ khi đáp án dài hoặc có nhiều phương án.
@@ -7,14 +9,16 @@ export function shouldUseVerticalLayout(options = []) {
   if (options.length > 4) return true;
 
   const totalLength = options.reduce((sum, opt) => {
-    const text = typeof opt === 'string' ? opt : opt?.text;
-    return sum + String(text || '').trim().length;
+    const raw = typeof opt === 'string' ? opt : opt?.text;
+    const text = stripRichText(raw || '');
+    return sum + text.length;
   }, 0);
 
   if (totalLength > 150) return true;
 
   return options.some((opt) => {
-    const text = String((typeof opt === 'string' ? opt : opt?.text) || '').trim();
+    const raw = typeof opt === 'string' ? opt : opt?.text;
+    const text = stripRichText(raw || '');
     return text.length > 55 || text.includes('\n');
   });
 }

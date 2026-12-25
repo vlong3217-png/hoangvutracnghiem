@@ -4,6 +4,7 @@
  */
 
 import { normalizeSentences } from '../utils/dragDrop';
+import { normalizeComparableText } from '../utils/richText';
 
 export function evaluateUserAnswers(questions = [], selectedAnswers = {}) {
   const safeQuestions = Array.isArray(questions) ? questions : [];
@@ -71,28 +72,28 @@ export function evaluateUserAnswers(questions = [], selectedAnswers = {}) {
       const userSlots = typeof userAns === 'object' && userAns !== null ? userAns : {};
       const sentences = normalizeSentences(q.sentences || []);
       isCorrect = sentences.length > 0 && sentences.every(s => {
-        const userChoice = String(userSlots[s.id] || '').trim().toLowerCase();
-        const correctChoice = String(s.correctWord || s.correctItemId || s.correctAnswer || '').trim().toLowerCase();
+        const userChoice = normalizeComparableText(userSlots[s.id] || '');
+        const correctChoice = normalizeComparableText(s.correctWord || s.correctItemId || s.correctAnswer || '');
         return userChoice.length > 0 && userChoice === correctChoice;
       });
     } else if (q.type === 'categorize') {
       const userAssignments = typeof userAns === 'object' && userAns !== null ? userAns : {};
       const items = q.items || [];
       const distractorTexts = (q.distractors || [])
-        .map(d => (typeof d === 'string' ? d : (d?.text || '')).trim().toLowerCase())
+        .map(d => normalizeComparableText(typeof d === 'string' ? d : (d?.text || '')))
         .filter(Boolean);
 
       const validItems = items.filter(it => !it.isDistractor && (it.categoryId || it.targetCategory) && it.categoryId !== 'distractor');
       const allValidMatch = validItems.length > 0 && validItems.every(it => {
         const targetColId = it.categoryId || it.targetCategory;
         const targetCol = userAssignments[targetColId] || [];
-        return targetCol.some(cItem => cItem.id === it.id || String(cItem.text || '').trim().toLowerCase() === String(it.text || '').trim().toLowerCase());
+        return targetCol.some(cItem => cItem.id === it.id || normalizeComparableText(cItem.text) === normalizeComparableText(it.text));
       });
 
       let hasDistractorOrWrong = false;
       Object.entries(userAssignments).forEach(([colId, colItems]) => {
         (colItems || []).forEach(cItem => {
-          const cText = String(cItem.text || '').trim().toLowerCase();
+          const cText = normalizeComparableText(cItem.text);
           if (cItem.isDistractor || !cItem.categoryId || cItem.categoryId === 'distractor' || distractorTexts.includes(cText)) {
             hasDistractorOrWrong = true;
           } else if (cItem.categoryId !== colId) {

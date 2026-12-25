@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import QuestionEditor from './QuestionEditor';
 import CreateResourceModal from './CreateResourceModal';
+import RichTextContent from './RichTextContent';
 import QuizizzLogo from './QuizizzLogo';
 import { fetchExamById, fetchClasses, updateExamApi } from '../services/api';
 
@@ -835,9 +836,12 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                           <img src={q.image} alt="Thumbnail" className="w-full h-full object-cover" />
                         </div>
                       )}
-                      <h3 className="text-sm md:text-base font-bold text-slate-900 leading-relaxed">
-                        {q.question}
-                      </h3>
+                      <RichTextContent
+                        as="h3"
+                        text={q.question}
+                        variant="light"
+                        className="text-sm md:text-base font-bold text-slate-900 leading-relaxed"
+                      />
                     </div>
 
                     {q.video && (
@@ -874,9 +878,11 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                               <div className="w-4 h-4 rounded-full border-2 border-slate-300 shrink-0" />
                             )}
 
-                            <span className={showAsCorrect ? 'font-bold text-slate-900' : 'text-slate-700'}>
-                              {opt.text}
-                            </span>
+                            <RichTextContent
+                              text={opt.text}
+                              variant="light"
+                              className={showAsCorrect ? 'font-bold text-slate-900' : 'text-slate-700'}
+                            />
                           </div>
                         );
                       })}
@@ -892,7 +898,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                           <div key={pIdx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2 flex-1">
                               <span className="font-semibold text-slate-800">{part.id || String.fromCharCode(97 + pIdx)}.</span>
-                              <span className="text-slate-700">{part.text}</span>
+                              <RichTextContent text={part.text} variant="light" className="text-slate-700" />
                             </div>
                             {showAnswer && (
                               isFill ? (
@@ -952,7 +958,11 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                                   <span className={`w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 ${colColor.badge}`}>
                                     {cIdx + 1}
                                   </span>
-                                  <span className={`font-bold truncate ${colColor.text}`}>{cat.name || cat.title}</span>
+                                  <RichTextContent
+                                    text={cat.name || cat.title}
+                                    variant="light"
+                                    className={`font-bold truncate ${colColor.text}`}
+                                  />
                                 </div>
                                 <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold shrink-0 ${colColor.badge}`}>
                                   {catItems.length}
@@ -961,7 +971,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                               <div className="space-y-1">
                                 {catItems.map((item, iIdx) => (
                                   <div key={iIdx} className="px-2 py-1 bg-white border border-slate-200 rounded font-medium text-slate-800 shadow-2xs">
-                                    • {item.text}
+                                    • <RichTextContent text={item.text} variant="light" />
                                   </div>
                                 ))}
                                 {catItems.length === 0 && (
@@ -987,7 +997,7 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                             <div className="flex flex-wrap gap-1.5">
                               {distractors.map((d, dIdx) => (
                                 <span key={dIdx} className="px-2 py-0.5 bg-white border border-amber-300 rounded font-semibold text-amber-800 text-[11px] shadow-2xs">
-                                  {typeof d === 'string' ? d : d.text}
+                                  <RichTextContent text={typeof d === 'string' ? d : d.text} variant="light" />
                                 </span>
                               ))}
                             </div>
@@ -1003,11 +1013,11 @@ export default function ExamDetailManage({ exam, onBack, onPlayExam, onUpdateExa
                       {q.sentences.map((sent, sIdx) => (
                         <div key={sIdx} className="p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 flex flex-wrap items-center gap-1.5 text-slate-800">
                           <span className="font-bold text-rose-700">{sIdx + 1}.</span>
-                          <span>{sent.prefix}</span>
+                          <RichTextContent text={sent.prefix} variant="light" />
                           <span className="px-2 py-0.5 bg-rose-100 text-rose-800 border border-rose-300 rounded font-bold">
-                            [{sent.correctWord}]
+                            [<RichTextContent text={sent.correctWord} variant="light" />]
                           </span>
-                          <span>{sent.suffix}</span>
+                          <RichTextContent text={sent.suffix} variant="light" />
                         </div>
                       ))}
                     </div>

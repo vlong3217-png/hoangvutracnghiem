@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { evaluateUserAnswers } from '../services/examEvaluation';
 import { normalizeSentences } from '../utils/dragDrop';
+import { normalizeComparableText } from '../utils/richText';
+import RichTextContent from './RichTextContent';
 
 export default function ExamResult({ exam, result, onRetry, onGoHome }) {
   // Lấy dữ liệu đề thi và câu hỏi từ exam hoặc result
@@ -245,7 +247,7 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                           {/* Tiêu đề câu hỏi & trạng thái đúng/sai */}
                           <div className="flex items-start justify-between gap-2 mb-2">
                             <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-                              Câu {qIndex + 1}: {q.question}
+                              Câu {qIndex + 1}: <RichTextContent text={q.question} variant="light" />
                             </div>
                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                               }`}>
@@ -286,7 +288,7 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                                       ) : null}
                                     </div>
                                     <span className="font-mono text-slate-500 font-bold">{opt.id}.</span>
-                                    <span className="flex-1">{opt.text}</span>
+                                    <RichTextContent text={opt.text} variant="light" className="flex-1" />
                                     {isUserPicked && (
                                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/5 text-slate-600">
                                         Bạn chọn
@@ -329,7 +331,7 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                                   >
                                     <div className="flex items-start gap-2">
                                       <span className="font-bold shrink-0">{part.id}.</span>
-                                      <span>{part.text}</span>
+                                      <RichTextContent text={part.text} variant="light" />
                                     </div>
                                     <div className="flex items-center gap-2 text-[11px] shrink-0 font-bold self-end sm:self-auto">
                                       <span className={userPick === undefined ? 'text-slate-500' : isPartRight ? 'text-emerald-700' : 'text-rose-600'}>
@@ -352,17 +354,17 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                               {normalizeSentences(q.sentences).map((sent, sIdx) => {
                                 const userWord = (q.userAns || {})[sent.id] || '';
                                 const correctWord = sent.correctWord || sent.correctItemId || sent.correctAnswer || '';
-                                const isMatch = String(userWord).trim().toLowerCase() === String(correctWord).trim().toLowerCase();
+                                const isMatch = normalizeComparableText(userWord) === normalizeComparableText(correctWord) && normalizeComparableText(userWord).length > 0;
                                 return (
                                   <div key={sIdx} className={`p-2 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-1.5 ${isMatch ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900' : 'border-rose-200 bg-rose-50/70 text-rose-900'
                                     }`}>
-                                    <div className="flex items-center gap-1.5">
+                                    <div className="flex flex-wrap items-center gap-1.5">
                                       <span className="font-bold">{sIdx + 1}.</span>
-                                      <span>{sent.prefix}</span>
+                                      <RichTextContent text={sent.prefix} variant="light" />
                                       <span className={`px-2 py-0.5 rounded font-bold border ${isMatch ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-rose-100 border-rose-300 text-rose-800'}`}>
-                                        [{userWord || 'Chưa điền'}]
+                                        [{userWord ? <RichTextContent text={userWord} variant="light" /> : 'Chưa điền'}]
                                       </span>
-                                      <span>{sent.suffix}</span>
+                                      <RichTextContent text={sent.suffix} variant="light" />
                                     </div>
                                   </div>
                                     );
@@ -377,16 +379,16 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                                         <span className="w-5 h-5 rounded-md bg-slate-200/80 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">
                                           {cIdx + 1}
                                         </span>
-                                        <span className="font-bold text-slate-800">{cat.name || cat.title}</span>
+                                        <RichTextContent text={cat.name || cat.title} variant="light" className="font-bold text-slate-800" />
                                       </div>
                                       <div className="space-y-1">
                                         {(((q.userAns || {})[cat.id]) || []).map((uItem, uIdx) => {
-                                          const originalItem = (q.items || []).find(it => it.id === uItem.id || it.text === uItem.text);
+                                          const originalItem = (q.items || []).find(it => it.id === uItem.id || normalizeComparableText(it.text) === normalizeComparableText(uItem.text));
                                           const isItemCorrect = originalItem && !originalItem.isDistractor && (originalItem.categoryId === cat.id || originalItem.targetCategory === cat.id);
                                           return (
                                             <div key={uIdx} className={`px-2 py-1 rounded text-[11px] font-semibold flex items-center justify-between border ${isItemCorrect ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
                                               }`}>
-                                              <span>{uItem.text}</span>
+                                              <RichTextContent text={uItem.text} variant="light" />
                                               {isItemCorrect ? <Check className="w-3 h-3 text-emerald-600" /> : <X className="w-3 h-3 text-rose-600" />}
                                             </div>
                                           );
@@ -401,9 +403,14 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                                     : (q.items || []).filter(it => it.isDistractor || !it.categoryId || it.categoryId === 'distractor').map(it => it.text);
                                   if (!distractors || distractors.length === 0) return null;
                                   return (
-                                    <div className="mt-1 text-[11px] text-slate-500">
-                                      <span className="font-semibold text-amber-700">Đáp án gây nhiễu (cần loại trừ):</span>{' '}
-                                      {distractors.map(d => typeof d === 'string' ? d : d.text).join(', ')}
+                                    <div className="mt-1 text-[11px] text-slate-500 flex flex-wrap items-center gap-1">
+                                      <span className="font-semibold text-amber-700">Đáp án gây nhiễu (cần loại trừ):</span>
+                                      {distractors.map((d, dIdx) => (
+                                        <span key={dIdx}>
+                                          <RichTextContent text={typeof d === 'string' ? d : d.text} variant="light" />
+                                          {dIdx < distractors.length - 1 ? ',' : ''}
+                                        </span>
+                                      ))}
                                     </div>
                                   );
                                 })()}
@@ -489,7 +496,7 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
 
                               ) : (
                               <div className="text-xs text-slate-600 font-medium">
-                                {q.explanation || 'Đã ghi nhận kết quả bài làm.'}
+                                {q.explanation ? <RichTextContent text={q.explanation} variant="light" /> : 'Đã ghi nhận kết quả bài làm.'}
                               </div>
                           )}
 
@@ -497,7 +504,7 @@ export default function ExamResult({ exam, result, onRetry, onGoHome }) {
                               {q.explanation && (
                                 <div className="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-start gap-1.5">
                                   <span className="font-bold text-slate-700 shrink-0">Giải thích:</span>
-                                  <span className="leading-relaxed">{q.explanation}</span>
+                                  <RichTextContent text={q.explanation} variant="light" className="leading-relaxed" />
                                 </div>
                               )}
 
